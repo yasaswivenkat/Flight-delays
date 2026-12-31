@@ -1,6 +1,8 @@
-flask
-numpy
-pandas
-scikit-learn
-matplotlib
-seaborn
+Flask==3.0.3
+numpy==2.3.4
+pandas==3.0.0
+scipy==1.18.1
+scikit-learn==1.10.0
+joblib==1.5.2
+gunicorn==27.0.1
+pytest==9.2.0

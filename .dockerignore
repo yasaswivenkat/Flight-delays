@@ -1,0 +1,10 @@
+.venv/
+.git/
+.idea/
+__pycache__/
+*.pyc
+.pytest_cache/
+data/*.db
+Output_screenshots/
+Project_Documentation.pdf
+flight-bg.jpg
