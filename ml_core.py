@@ -214,6 +214,8 @@ class AeroEngine:
             {"key": "best", "label": f"Auto Best (Pre: {self.best_keys['pre'].upper()} / Post: {self.best_keys['post'].upper()})"},
             {"key": "hgb", "label": "HistGradientBoosting"},
             {"key": "rf", "label": "Random Forest"},
+            {"key": "et", "label": "Extra Trees"},
+            {"key": "mlp", "label": "MLP Neural Network"},
             {"key": "lr", "label": "Logistic Regression"},
             {"key": "dt", "label": "Decision Tree (Regularized)"},
         ]

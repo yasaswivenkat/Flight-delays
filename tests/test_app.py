@@ -73,6 +73,12 @@ def test_health_meta_and_security_headers(client):
     assert oa.get_json()["openapi"] == "3.0.3"
     assert "/api/predict" in oa.get_json()["paths"]
     assert client.get("/favicon.ico").status_code == 204
+    md = client.get("/api/models").get_json()
+    assert len(md["modes"]["pre"]["models"]) >= 5
+    assert len(md["modes"]["post"]["models"]) >= 5
+    for mk in ("et", "mlp"):
+        rp = client.post("/api/predict", json={"mode": "post", "model": mk, "fl_num": 345, "month": 6, "day_of_month": 20, "day_of_week": 4, "origin": "ATL", "dest": "JFK", "crs_dep_time": "14:00", "crs_arr_time": "16:15", "dep_time": "13:50"})
+        assert rp.status_code == 200
 
 
 def test_predict_pre_and_post_monotonicity(client):

@@ -297,9 +297,9 @@ window.AeroCharts = (() => {
     series.forEach((s, idx) => {
       const pts = s.points.map((p) => `${xAt(p.x)},${yAt(p.y)}`).join(" ");
       el("polyline", { points: pts, fill: "none", stroke: s.color, "stroke-width": 2.3 }, svg);
-      const lx = pad.l + idx * 116;
+      const lx = pad.l + idx * 78;
       el("rect", { x: lx, y: 6, width: 10, height: 10, rx: 2, fill: s.color }, svg);
-      const lt = el("text", { x: lx + 14, y: 15, fill: cssVar("--text", "#e2e8f0"), "font-size": "9.5" }, svg);
+      const lt = el("text", { x: lx + 13, y: 15, fill: cssVar("--text", "#e2e8f0"), "font-size": "9.5" }, svg);
       lt.textContent = s.label;
     });
     const ax = el("text", { x: pad.l + iw / 2, y: h - 1, "text-anchor": "middle", fill: cssVar("--muted", "#8fa0b8"), "font-size": "9.5" }, svg);

@@ -18,7 +18,7 @@ This version replaces an earlier prototype whose live serving accuracy had dropp
 - Cross-filtered analytics dashboard covering monthly trends, delay distribution, airport comparisons, propagation curve, day-by-hour heatmap, and Pearson correlation matrix.
 - Searchable SQLite historical flight explorer covering all 11,231 flights with one-click replay in the predictor.
 - Batch CSV risk scorer (up to 2,000 rows) with template download and scored CSV export.
-- Model lab comparing baselines and four trained classifiers using 5-fold stratified CV, holdout test, chronological Nov-Dec split, ROC/PR/calibration curves, confusion matrix, and slice metrics.
+- Model lab comparing baselines and six trained classifiers using 5-fold stratified CV, holdout test, chronological Nov-Dec split, ROC/PR/calibration curves, confusion matrix, slice metrics, and selection rationale.
 - Persistent prediction history with actual-outcome feedback tracking, watched routes, REST API console, OpenAPI 3.0 specification, dark/light theme, and keyboard command palette (`Ctrl+K`).
 
 ## Tech Stack
@@ -45,31 +45,42 @@ Source file: `flightdata.csv` (11,231 rows, 26 columns).
 
 - HistGradientBoosting (classification for pre-departure, post-departure, and disruption; regression for expected arrival delay minutes)
 - Random Forest Classifier (`n_estimators=200`, `max_depth=12`, `min_samples_leaf=8`)
+- Extra Trees Classifier (`n_estimators=200`, `max_depth=14`, `min_samples_leaf=6`)
 - Logistic Regression (`StandardScaler` + `OneHotEncoder`, `alpha=2.0`, `max_iter=1000`)
 - Regularized Decision Tree Classifier (`max_depth=6`, `min_samples_leaf=20`)
+- MLP Neural Network (`MLPClassifier`, hidden layers `(64, 32)`, `alpha=0.01`, early stopping)
 - Baselines: Majority Class (`DummyClassifier`) and Rule Baseline (`ARR_DEL15 = DEP_DEL15`)
 - Validation: 80/20 stratified holdout split, 5-fold stratified cross-validation, chronological split (Jan-Oct train vs Nov-Dec test), baseline-ablation explainability, and empirical-residual Monte Carlo simulation.
 
 ## Models Used and Evaluation Metrics
 
-Completed flights (`n=11,043`) are used for delay classification and regression. All 11,231 rows are used for the disruption classifier. Rare-event class weighting was removed to keep predicted probabilities calibrated.
+Completed flights (`n=11,043`) are used for delay classification and regression. All 11,231 rows are used for the disruption classifier. Rare-event class weighting was removed to keep predicted probabilities calibrated. Models are compared across six distinct ML algorithms and selected by 5-fold CV PR-AUC because delayed flights are the minority class (12.45%).
 
 ### Classification Benchmarks
 
-| Mode | Model | CV ROC-AUC | CV PR-AUC | Test Accuracy | Test F1 | Chrono F1 | Optimal Threshold |
-|---|---|---:|---:|---:|---:|---:|---:|
-| Legacy | Unregularized DT (raw serving) | - | - | 0.1919 | 0.2395 | - | - |
-| Legacy | Unregularized DT (notebook) | - | - | 0.8594 | - | - | - |
-| Baseline | Majority Class (completed) | - | - | 0.8755 | 0.0000 | - | 0.50 |
-| Baseline | Rule: ARR_DEL15 = DEP_DEL15 | - | - | 0.9205 | 0.7022 | - | 0.50 |
-| Pre-Dep | HistGradientBoosting (selected) | 0.6976 | 0.2864 | 0.8004 | 0.3142 | 0.0741 | 0.19 |
-| Pre-Dep | Random Forest | 0.6850 | 0.2531 | 0.7646 | 0.3194 | 0.1585 | 0.17 |
-| Pre-Dep | Decision Tree (regularized) | 0.6655 | 0.2481 | 0.7012 | 0.2763 | 0.1521 | 0.17 |
-| Pre-Dep | Logistic Regression | 0.6606 | 0.2288 | 0.7230 | 0.2537 | 0.0079 | 0.16 |
-| Post-Dep | Logistic Regression (selected) | 0.9175 | 0.8035 | 0.9439 | 0.7316 | 0.6277 | 0.48 |
-| Post-Dep | Random Forest | 0.9151 | 0.8009 | 0.9434 | 0.7423 | 0.6859 | 0.36 |
-| Post-Dep | HistGradientBoosting | 0.9142 | 0.7978 | 0.9452 | 0.7442 | 0.6650 | 0.41 |
-| Post-Dep | Decision Tree (regularized) | 0.8950 | 0.7626 | 0.9457 | 0.7425 | 0.6410 | 0.46 |
+| Mode | Model | CV ROC-AUC | CV PR-AUC | Test Accuracy | Test F1 | Chrono F1 | Brier | Optimal Threshold |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Legacy | Unregularized DT (raw serving) | - | - | 0.1919 | 0.2395 | - | - | - |
+| Legacy | Unregularized DT (notebook) | - | - | 0.8594 | - | - | - | - |
+| Baseline | Majority Class (completed) | - | - | 0.8755 | 0.0000 | - | - | 0.50 |
+| Baseline | Rule: ARR_DEL15 = DEP_DEL15 | - | - | 0.9205 | 0.7022 | - | - | 0.50 |
+| Pre-Dep | HistGradientBoosting (selected) | 0.6976 | 0.2864 | 0.8004 | 0.3142 | 0.0741 | 0.1014 | 0.19 |
+| Pre-Dep | Random Forest | 0.6850 | 0.2531 | 0.7646 | 0.3194 | 0.1585 | 0.1038 | 0.17 |
+| Pre-Dep | Extra Trees | 0.6787 | 0.2455 | 0.7605 | 0.2918 | 0.1493 | 0.1042 | 0.17 |
+| Pre-Dep | Decision Tree (regularized) | 0.6655 | 0.2481 | 0.7012 | 0.2763 | 0.1521 | 0.1067 | 0.17 |
+| Pre-Dep | Logistic Regression | 0.6606 | 0.2288 | 0.7230 | 0.2537 | 0.0079 | 0.1065 | 0.16 |
+| Pre-Dep | MLP Neural Network | 0.6244 | 0.2082 | 0.7239 | 0.2057 | 0.0470 | 0.1090 | 0.15 |
+| Post-Dep | Logistic Regression (selected) | 0.9175 | 0.8035 | 0.9439 | 0.7316 | 0.6277 | 0.0466 | 0.48 |
+| Post-Dep | Extra Trees | 0.9177 | 0.8011 | 0.9384 | 0.7344 | 0.6618 | 0.0472 | 0.36 |
+| Post-Dep | Random Forest | 0.9151 | 0.8009 | 0.9434 | 0.7423 | 0.6859 | 0.0456 | 0.36 |
+| Post-Dep | HistGradientBoosting | 0.9142 | 0.7978 | 0.9452 | 0.7442 | 0.6650 | 0.0446 | 0.41 |
+| Post-Dep | MLP Neural Network | 0.9106 | 0.7943 | 0.9411 | 0.7280 | 0.6396 | 0.0477 | 0.39 |
+| Post-Dep | Decision Tree (regularized) | 0.8950 | 0.7626 | 0.9457 | 0.7425 | 0.6410 | 0.0465 | 0.46 |
+
+### Best Model Selection by Dataset Type
+
+- Pre-Departure: **HistGradientBoosting** performs best on this tabular schedule dataset (highest CV PR-AUC 0.2864, highest CV ROC-AUC 0.6976, lowest Brier 0.1014). Before pushback, delays depend on non-linear interactions across month, hub, and departure hour; tree boosting captures these better than linear models or a small-data MLP.
+- Post-Departure: **Logistic Regression** is selected as the primary model (highest CV PR-AUC 0.8035, CV ROC-AUC 0.9175, strong precision 0.9037) because arrival delay tracks departure delay almost linearly (`r=0.94`). Random Forest leads Nov-Dec chronological F1 (0.6859) and HistGradientBoosting gives the lowest Brier score (0.0446), so both remain selectable in the UI and API.
 
 ### Regression and Disruption Models
 

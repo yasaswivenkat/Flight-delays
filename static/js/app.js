@@ -666,9 +666,11 @@
       ...models.map((x) => `<tr><td><strong>${x.name}${x.key === modeObj.best_model ? " ★" : ""}</strong></td><td>${x.cv.roc_auc.toFixed(3)}</td><td>${x.cv.pr_auc.toFixed(3)}</td><td>${x.cv.f1.toFixed(3)}</td><td>${(x.test.accuracy * 100).toFixed(2)}%</td><td>${(x.test.precision * 100).toFixed(1)}%</td><td>${(x.test.recall * 100).toFixed(1)}%</td><td><strong>${x.test.f1.toFixed(3)}</strong></td><td>${x.chronological.f1.toFixed(3)}</td><td>${x.test.brier.toFixed(3)}</td><td>${x.optimal_threshold.toFixed(2)}</td></tr>`),
     ];
     $("mlTableBody").innerHTML = rows.join("");
-    const palette = ["#38bdf8", "#10b981", "#f59e0b", "#a78bfa"];
-    AeroCharts.renderMultiCurve($("rocChart"), models.map((x, i) => ({ label: x.key.toUpperCase(), color: palette[i], points: x.roc_curve })), { diagonal: true, xLabel: "False Positive Rate" });
-    AeroCharts.renderMultiCurve($("prChart"), models.map((x, i) => ({ label: x.key.toUpperCase(), color: palette[i], points: x.pr_curve })), { xLabel: "Recall" });
+    const palette = ["#38bdf8", "#10b981", "#f59e0b", "#a78bfa", "#f43f5e", "#22d3ee"];
+    AeroCharts.renderMultiCurve($("rocChart"), models.map((x, i) => ({ label: x.key.toUpperCase(), color: palette[i % palette.length], points: x.roc_curve })), { diagonal: true, xLabel: "False Positive Rate" });
+    AeroCharts.renderMultiCurve($("prChart"), models.map((x, i) => ({ label: x.key.toUpperCase(), color: palette[i % palette.length], points: x.pr_curve })), { xLabel: "Recall" });
+    const selNote = $("mlSelectionNote");
+    if (selNote) selNote.textContent = modeObj.selection_rationale || "";
 
     renderSelectedModel();
     const regPre = state.modelsData.regressors.pre, regPost = state.modelsData.regressors.post, dis = state.modelsData.disruption;
