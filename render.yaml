@@ -2,8 +2,11 @@ services:
   - type: web
     name: aeropulse-flight-delays
     runtime: python
-    buildCommand: pip install -r requirements.txt && python train_models.py
-    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --timeout 120
+    healthCheckPath: /api/health
+    buildCommand: pip install -r requirements.txt && (python -c "import joblib; joblib.load('models/bundle.joblib')" || python train_models.py) && python -c "import db; db.seed_flights_if_empty()"
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120
     envVars:
       - key: PYTHON_VERSION
         value: 3.13.5
+      - key: LOKY_MAX_CPU_COUNT
+        value: "1"

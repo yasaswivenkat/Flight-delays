@@ -1,6 +1,7 @@
 import csv
 import io
 import os
+import threading
 from pathlib import Path
 
 from flask import Flask, Response, jsonify, render_template, request
@@ -16,20 +17,25 @@ app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
 
 _engine: AeroEngine | None = None
 _db_ready = False
+_init_lock = threading.Lock()
 
 
 def get_engine() -> AeroEngine:
     global _engine
     if _engine is None:
-        _engine = AeroEngine()
+        with _init_lock:
+            if _engine is None:
+                _engine = AeroEngine()
     return _engine
 
 
 def ensure_db() -> None:
     global _db_ready
     if not _db_ready:
-        db.seed_flights_if_empty(CSV_PATH)
-        _db_ready = True
+        with _init_lock:
+            if not _db_ready:
+                db.seed_flights_if_empty(CSV_PATH)
+                _db_ready = True
 
 
 def _csv_response(rows: list[dict], fieldnames: list[str], filename: str) -> Response:
@@ -121,6 +127,11 @@ def legacy_predict():
         return render_template("index.html", showcase=ans)
     except ValueError as exc:
         return render_template("index.html", showcase=f"Invalid input: {exc}"), 400
+
+
+@app.route("/favicon.ico")
+def favicon():
+    return ("", 204)
 
 
 @app.route("/api/health")

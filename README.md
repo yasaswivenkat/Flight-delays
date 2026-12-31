@@ -172,7 +172,7 @@ docker run -p 5000:5000 aeropulse
 
 ### Render Deployment
 
-Deploy directly using `render.yaml` or `Procfile`, which runs `gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --timeout 120`.
+Deploy directly using `render.yaml` or `Procfile`, which runs `gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120`.
 
 ### Main API Endpoints
 

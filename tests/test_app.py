@@ -72,6 +72,7 @@ def test_health_meta_and_security_headers(client):
     assert oa.status_code == 200
     assert oa.get_json()["openapi"] == "3.0.3"
     assert "/api/predict" in oa.get_json()["paths"]
+    assert client.get("/favicon.ico").status_code == 204
 
 
 def test_predict_pre_and_post_monotonicity(client):
