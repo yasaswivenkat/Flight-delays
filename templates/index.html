@@ -1,116 +1,684 @@
 <!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <title>Prediction of Flight Delay</title>
-    <style>
-      body {
-        margin: 0;
-        padding: 0;
-        font-family: "Segoe UI", sans-serif;
-        background-image: url("{{ url_for('static', filename='flight-bg.jpg') }}");
-        background-size: cover;
-        background-position: center;
-        background-repeat: no-repeat;
-        height: 100vh;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: flex-start;
-        color: white;
-      }
-      h1 {
-        color: #ffffff;
-        margin-top: 30px;
-        font-size: 2.5em;
-        text-shadow: 2px 2px 6px rgba(0, 0, 0, 0.8);
-      }
-      form {
-        background-color: rgba(0, 0, 0, 0.7);
-        padding: 30px;
-        border-radius: 20px;
-        margin-top: 20px;
-        width: 320px;
-        color: white;
-        box-shadow: 0 0 15px rgba(0, 0, 0, 0.6);
-      }
-      label {
-        display: block;
-        margin-top: 12px;
-        font-weight: 500;
-      }
-      input[type="text"],
-      select {
-        width: 100%;
-        padding: 10px;
-        margin-top: 6px;
-        border: none;
-        border-radius: 5px;
-        background-color: rgba(255, 255, 255, 0.9);
-        color: #000;
-      }
-      input[type="submit"] {
-        background-color: #ff9800;
-        color: white;
-        font-weight: bold;
-        padding: 12px;
-        margin-top: 20px;
-        width: 100%;
-        border: none;
-        border-radius: 8px;
-        font-size: 1em;
-        cursor: pointer;
-        transition: background-color 0.3s ease;
-      }
-      input[type="submit"]:hover {
-        background-color: #e67e00;
-      }
-    </style>
-  </head>
-  <body>
-    <h1>Prediction of Flight Delay</h1>
-    <form action="/prediction" method="post">
-      <label>Enter the Flight Number:</label>
-      <input type="text" name="name" required />
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AeroPulse — Flight Delay Intelligence</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}" />
+</head>
+<body>
+  <div class="bg-mesh" aria-hidden="true"></div>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-logo">
+          <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect width="32" height="32" rx="9" fill="url(#logoGrad)"/>
+            <path d="M7 18.5L25 11L19.5 24L16 18.5L7 18.5Z" fill="#fff"/>
+            <defs><linearGradient id="logoGrad" x1="0" y1="0" x2="32" y2="32"><stop stop-color="#0ea5e9"/><stop offset="1" stop-color="#6366f1"/></linearGradient></defs>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">AeroPulse</div>
+          <div class="brand-sub">Delay Intelligence</div>
+        </div>
+      </div>
 
-      <label>Month:</label>
-      <input type="text" name="month" required />
+      <button class="cmd-trigger" id="cmdTrigger" type="button">
+        <span>Quick jump…</span>
+        <kbd>Ctrl K</kbd>
+      </button>
 
-      <label>Day of Month:</label>
-      <input type="text" name="dayofmonth" required />
+      <nav class="nav" aria-label="Main navigation">
+        <div class="nav-group">Product</div>
+        <button class="nav-item active" data-view="overview"><span class="nav-ico">⌂</span><span>Overview</span></button>
+        <button class="nav-item" data-view="predict"><span class="nav-ico">◈</span><span>Delay Predictor</span></button>
+        <button class="nav-item" data-view="whatif"><span class="nav-ico">∿</span><span>What-If &amp; Compare</span><span class="nav-badge" id="cmpBadge">0</span></button>
+        <button class="nav-item" data-view="connect"><span class="nav-ico">⇄</span><span>Trip Connections</span></button>
 
-      <label>Day of Week:</label>
-      <input type="text" name="dayofweek" required />
+        <div class="nav-group">Intelligence</div>
+        <button class="nav-item" data-view="routes"><span class="nav-ico">◎</span><span>Hub Network Map</span></button>
+        <button class="nav-item" data-view="analytics"><span class="nav-ico">▤</span><span>Analytics Studio</span></button>
+        <button class="nav-item" data-view="explorer"><span class="nav-ico">⌕</span><span>Flight Explorer</span><span class="nav-badge" id="rowsBadge">11.2k</span></button>
+        <button class="nav-item" data-view="batch"><span class="nav-ico">⇪</span><span>Batch CSV Scorer</span></button>
 
-      <label>Origin:</label>
-      <select name="origin" required>
-        <option value="msp">MSP</option>
-        <option value="dtw">DTW</option>
-        <option value="jfk">JFK</option>
-        <option value="sea">SEA</option>
-        <option value="atl">ATL</option>
-      </select>
+        <div class="nav-group">Engineering</div>
+        <button class="nav-item" data-view="models"><span class="nav-ico">⬡</span><span>Model Lab</span></button>
+        <button class="nav-item" data-view="history"><span class="nav-ico">◷</span><span>History &amp; Feedback</span><span class="nav-badge" id="histBadge">0</span></button>
+        <button class="nav-item" data-view="api"><span class="nav-ico">{ }</span><span>API Console</span></button>
+        <button class="nav-item" data-view="casestudy"><span class="nav-ico">✦</span><span>Case Study</span></button>
+      </nav>
 
-      <label>Destination:</label>
-      <select name="destination" required>
-        <option value="msp">MSP</option>
-        <option value="dtw">DTW</option>
-        <option value="jfk">JFK</option>
-        <option value="sea">SEA</option>
-        <option value="atl">ATL</option>
-      </select>
+      <div class="sidebar-footer">
+        <div class="status-pill"><span class="dot"></span><span id="sidebarStatus">Initializing…</span></div>
+        <button class="icon-btn" id="themeToggle" type="button" title="Toggle theme" aria-label="Toggle theme">◐</button>
+      </div>
+    </aside>
 
-      <label>Scheduled Departure Time:</label>
-      <input type="text" name="dept" required />
-      <label>Scheduled Arrival Time:</label>
-      <input type="text" name="arrtime" required />
-      <label>Actual Departure Time:</label>
-      <input type="text" name="actdept" required />
-      <input type="submit" value="SUBMIT" />
-    </form>
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu icon-btn" id="mobileMenu" type="button" aria-label="Open menu">☰</button>
+          <div>
+            <h1 id="viewTitle">AeroPulse Overview</h1>
+            <p id="viewSub">End-to-end flight delay prediction, simulation &amp; reliability analytics platform</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="chip" id="topModelChip">Auto Best</span>
+          <button class="btn btn-ghost btn-sm" id="printBtn" type="button">Print Brief</button>
+          <button class="btn btn-primary btn-sm" id="quickSampleBtn" type="button">Run Sample</button>
+        </div>
+      </header>
 
-    {% if showcase %}
-    <h2 style="color: yellow; margin-top: 20px">{{ showcase }}</h2>
-    {% endif %}
-  </body>
+      {% if showcase %}
+      <div class="legacy-banner" role="status">{{ showcase }}</div>
+      {% endif %}
+
+      <main class="content">
+        <section class="view active" id="view-overview">
+          <div class="card hero-landing">
+            <div class="hero-copy">
+              <div class="eyebrow-pill">PRODUCTION ML PRODUCT · 2016 DELTA US HUB DATASET</div>
+              <h2 class="hero-title">Predict flight delays before you book — and after pushback.</h2>
+              <p class="hero-desc">AeroPulse turns 11,231 historical flights into calibrated delay probabilities, expected arrival times, cancellation risk, plain-English explanations, and Monte Carlo connection safety checks—all connected end to end.</p>
+              <div class="btn-row">
+                <button class="btn btn-primary btn-lg" type="button" data-jump="predict">Launch Delay Predictor</button>
+                <button class="btn btn-ghost btn-lg" type="button" data-jump="casestudy">Read Case Study</button>
+                <button class="btn btn-ghost btn-lg" type="button" data-jump="models">Inspect Model Lab</button>
+              </div>
+            </div>
+            <div class="hero-kpis" id="ovProofKpis"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>End-to-End Connected System Flow</h3>
+              <span class="muted small">Click any stage to open the live module</span>
+            </div>
+            <div class="pipeline-flow">
+              <button class="pipe-step" type="button" data-jump="explorer"><span class="pipe-num">01</span><strong>Data &amp; SQLite</strong><small>11,231 audited flights · 20 routes</small></button>
+              <span class="pipe-arrow">→</span>
+              <button class="pipe-step" type="button" data-jump="models"><span class="pipe-num">02</span><strong>Zero-Leakage ML</strong><small>4 tuned pipelines + calibrators</small></button>
+              <span class="pipe-arrow">→</span>
+              <button class="pipe-step" type="button" data-jump="predict"><span class="pipe-num">03</span><strong>Dual Inference</strong><small>Pre- &amp; Post-departure + Duration</small></button>
+              <span class="pipe-arrow">→</span>
+              <button class="pipe-step" type="button" data-jump="connect"><span class="pipe-num">04</span><strong>Explain &amp; Simulate</strong><small>Impact drivers + 5k connection sims</small></button>
+              <span class="pipe-arrow">→</span>
+              <button class="pipe-step" type="button" data-jump="history"><span class="pipe-num">05</span><strong>Feedback Loop</strong><small>Track actuals &amp; live accuracy</small></button>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><h3>Instant Departure Check</h3><span class="muted small">Live model preview</span></div>
+              <div class="ov-quick-controls">
+                <select id="ovOrigin"></select>
+                <span class="muted">→</span>
+                <select id="ovDest"></select>
+                <select id="ovMode"><option value="pre">Pre-Dep</option><option value="post">Post-Dep (+45m)</option></select>
+                <button class="btn btn-primary btn-sm" id="ovCheckBtn" type="button">Check</button>
+              </div>
+              <div id="ovBoard" class="boarding-pass compact-bp" style="margin-top:14px"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><h3>Route Reliability Snapshot</h3><button class="btn btn-ghost btn-sm" type="button" data-jump="routes">Open Hub Map →</button></div>
+              <div class="route-snap" id="ovRouteSnap"></div>
+            </div>
+          </div>
+
+          <div class="grid-4">
+            <button class="wf-card" type="button" data-jump="predict"><span class="wf-ico">◈</span><strong>Delay Predictor</strong><small>Boarding-pass verdict, ETA, impact waterfall &amp; similar historical flights.</small></button>
+            <button class="wf-card" type="button" data-jump="connect"><span class="wf-ico">⇄</span><strong>Trip Connections</strong><small>Check 2–3 leg itineraries with empirical Monte Carlo missed-connection risk.</small></button>
+            <button class="wf-card" type="button" data-jump="batch"><span class="wf-ico">⇪</span><strong>Batch CSV Scorer</strong><small>Score up to 2,000 flights at once with risk tiers and downloadable CSV output.</small></button>
+            <button class="wf-card" type="button" data-jump="api"><span class="wf-ico">{ }</span><strong>REST API &amp; OpenAPI</strong><small>19 typed endpoints, live runner, OpenAPI 3.0 spec &amp; Docker deployment.</small></button>
+          </div>
+        </section>
+
+        <section class="view" id="view-predict">
+          <div class="preset-bar" id="presetBar">
+            <span class="preset-label">Presets:</span>
+            <button class="pill" data-preset="early">Early Dep Test (14:00→13:50)</button>
+            <button class="pill" data-preset="holiday">Holiday JFK Peak</button>
+            <button class="pill" data-preset="summer">Summer ATL Afternoon</button>
+            <button class="pill" data-preset="offpeak">Off-Peak Nov SEA→DTW</button>
+            <button class="pill" data-preset="late2h">Severe 2h Dep Delay</button>
+          </div>
+
+          <div class="grid-predict">
+            <div class="card">
+              <div class="card-head">
+                <h2>Flight Parameters</h2>
+                <div class="segmented" id="modeToggle">
+                  <button type="button" class="seg active" data-mode="pre">Pre-Departure</button>
+                  <button type="button" class="seg" data-mode="post">Post-Departure</button>
+                </div>
+              </div>
+              <div class="mode-hint" id="modeHint">Use <strong>Pre-Departure</strong> when booking or planning ahead (no actual pushback time required).</div>
+              <form id="predictForm" novalidate>
+                <div class="form-row">
+                  <div class="field">
+                    <label for="fFlNum">Flight Number (DL)</label>
+                    <div class="input-group">
+                      <input type="number" id="fFlNum" min="1" max="9999" value="1399" required />
+                      <button type="button" class="btn btn-ghost btn-sm" id="lookupBtn">Auto-Fill</button>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="fDate">Flight Date</label>
+                    <input type="date" id="fDate" value="2026-07-15" required />
+                  </div>
+                </div>
+                <div id="lookupInfo" class="inline-info hidden"></div>
+
+                <div class="route-picker">
+                  <div class="field">
+                    <label for="fOrigin">Origin Hub</label>
+                    <select id="fOrigin"></select>
+                  </div>
+                  <button type="button" class="swap-btn" id="swapBtn" title="Swap origin and destination" aria-label="Swap airports">⇄</button>
+                  <div class="field">
+                    <label for="fDest">Destination Hub</label>
+                    <select id="fDest"></select>
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="field">
+                    <label for="fDepTime">Scheduled Departure</label>
+                    <input type="time" id="fDepTime" value="18:40" required />
+                  </div>
+                  <div class="field">
+                    <label for="fArrTime">Scheduled Arrival</label>
+                    <input type="time" id="fArrTime" value="21:43" required />
+                  </div>
+                </div>
+
+                <div class="form-row hidden" id="postFields">
+                  <div class="field">
+                    <label for="fActDep">Actual Departure</label>
+                    <input type="time" id="fActDep" value="18:40" />
+                  </div>
+                  <div class="field">
+                    <label for="fDepDelay">Or Dep Delay (min)</label>
+                    <input type="number" id="fDepDelay" min="-60" max="900" step="1" placeholder="auto from times" />
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="field">
+                    <label for="fDistance">Distance (mi)</label>
+                    <input type="number" id="fDistance" min="50" max="5000" placeholder="route auto" />
+                  </div>
+                  <div class="field">
+                    <label for="fElapsed">Duration (min)</label>
+                    <input type="number" id="fElapsed" min="30" max="720" placeholder="route auto" />
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="field">
+                    <label for="fModel">ML Algorithm</label>
+                    <select id="fModel"></select>
+                  </div>
+                  <div class="field">
+                    <label for="fThresh">Decision Threshold: <strong id="threshVal">Auto</strong></label>
+                    <input type="range" id="fThresh" min="0.10" max="0.90" step="0.01" value="0.50" />
+                  </div>
+                </div>
+
+                <div class="form-row compact">
+                  <label class="check"><input type="checkbox" id="fAutoSave" checked /> Save to History</label>
+                  <label class="check"><input type="checkbox" id="fCustomThresh" /> Custom Threshold</label>
+                </div>
+
+                <div class="field">
+                  <label for="fNotes">Trip Note (optional)</label>
+                  <input type="text" id="fNotes" maxlength="200" placeholder="e.g., Client meeting connection" />
+                </div>
+
+                <div class="btn-row">
+                  <button type="submit" class="btn btn-primary btn-lg" id="predictSubmit">Analyze Flight Risk</button>
+                  <button type="button" class="btn btn-ghost" id="favAddBtn">☆ Watch</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="stack">
+              <div class="card hero-result" id="resultCard">
+                <div class="result-top">
+                  <div>
+                    <div class="result-eyebrow" id="resMetaLine">Awaiting prediction</div>
+                    <div class="result-verdict" id="resVerdict">Run an analysis</div>
+                    <div class="result-summary" id="resSummary">Select route, date, and schedule to calculate live calibrated flight risk.</div>
+                  </div>
+                  <span class="tier-badge tier-LOW" id="resTier">READY</span>
+                </div>
+
+                <div class="boarding-pass" id="boardingPass">
+                  <div class="bp-route">
+                    <div class="bp-code"><strong id="bpOrig">ATL</strong><small id="bpOrigCity">Atlanta, GA</small></div>
+                    <div class="bp-line"><span id="bpDist">2,182 mi</span><div class="bp-track"><span></span>✈<span></span></div><small id="bpFlight">DL 1399</small></div>
+                    <div class="bp-code right"><strong id="bpDest">SEA</strong><small id="bpDestCity">Seattle, WA</small></div>
+                  </div>
+                  <div class="bp-times">
+                    <div><span>STD</span><strong id="bpStd">18:40</strong></div>
+                    <div><span>ATD / Δ</span><strong id="bpAtd">Pre-Dep</strong></div>
+                    <div><span>STA</span><strong id="bpSta">21:43</strong></div>
+                    <div><span>ETA</span><strong id="bpEta">—</strong></div>
+                    <div><span>BUFFER</span><strong id="bpBuf">—</strong></div>
+                  </div>
+                </div>
+
+                <div class="result-body">
+                  <div class="gauge-wrap" id="riskGauge"></div>
+                  <div class="kpi-grid-2">
+                    <div class="kpi-mini"><span class="kpi-lbl">Expected Arr Delay</span><strong id="resExpDelay">—</strong><small id="resDelayRange">MAE band</small></div>
+                    <div class="kpi-mini"><span class="kpi-lbl">Est. Actual Arrival</span><strong id="resEstArr">—</strong><small id="resBestHour">Best hour —</small></div>
+                    <div class="kpi-mini"><span class="kpi-lbl">Cancel / Divert Risk</span><strong id="resDisrupt">—</strong><small>Dedicated classifier</small></div>
+                    <div class="kpi-mini"><span class="kpi-lbl">Route Delay Rate</span><strong id="resRouteRate">—</strong><small id="resRouteN">Historical 2016</small></div>
+                  </div>
+                </div>
+
+                <div class="action-strip">
+                  <button class="btn btn-ghost btn-sm" id="addCompareBtn" type="button">+ Compare</button>
+                  <button class="btn btn-ghost btn-sm" id="sendWhatIfBtn" type="button">Open What-If</button>
+                  <button class="btn btn-ghost btn-sm" id="shareLinkBtn" type="button">Copy Share URL</button>
+                  <button class="btn btn-ghost btn-sm" id="exportPredBtn" type="button">Export JSON</button>
+                </div>
+              </div>
+
+              <div class="grid-2">
+                <div class="card">
+                  <div class="card-head"><h3>Prediction Drivers (Impact)</h3><span class="muted small">vs training baseline</span></div>
+                  <div class="chart-box" id="impactChart"></div>
+                </div>
+                <div class="card">
+                  <div class="card-head"><h3>Recommendations &amp; Context</h3></div>
+                  <ul class="rec-list" id="recList"><li class="muted">Recommendations appear after prediction.</li></ul>
+                  <div class="context-pills" id="contextPills"></div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-head"><h3>Comparable Historical Flights</h3><span class="muted small">Click Replay to test actual vs predicted</span></div>
+                <div class="table-wrap">
+                  <table>
+                    <thead><tr><th>Date</th><th>Flight</th><th>Route</th><th>Sched</th><th>Dep Δ</th><th>Arr Δ</th><th>Status</th><th></th></tr></thead>
+                    <tbody id="similarTbody"><tr><td colspan="8" class="muted center">No prediction yet</td></tr></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="view-whatif">
+          <div class="card">
+            <div class="card-head">
+              <h2>Interactive Sensitivity Simulator</h2>
+              <div class="toolbar">
+                <span class="chip" id="wiRouteChip">ATL-SEA</span>
+                <button class="btn btn-primary btn-sm" id="wiRefreshBtn" type="button">Simulate Active Flight</button>
+              </div>
+            </div>
+            <div class="slider-strip">
+              <div class="field"><label>Dep Hour: <strong id="wiHourLbl">18:00</strong></label><input type="range" id="wiHour" min="0" max="23" value="18" /></div>
+              <div class="field"><label>Month: <strong id="wiMonthLbl">Jul</strong></label><input type="range" id="wiMonth" min="1" max="12" value="7" /></div>
+              <div class="field"><label>Day of Week: <strong id="wiDowLbl">Wed</strong></label><input type="range" id="wiDow" min="1" max="7" value="3" /></div>
+              <div class="field"><label>Post Dep Delay: <strong id="wiDelayLbl">0m</strong></label><input type="range" id="wiDelay" min="-15" max="120" step="5" value="0" /></div>
+            </div>
+            <div class="kpi-row" id="wiBestCards"></div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card"><div class="card-head"><h3>24-Hour Delay Risk Curve</h3></div><div class="chart-box tall" id="wiHourChart"></div></div>
+            <div class="card"><div class="card-head"><h3>Departure Delay Tipping Curve</h3><span class="muted small">Post-departure model</span></div><div class="chart-box tall" id="wiDelayChart"></div></div>
+            <div class="card"><div class="card-head"><h3>Monthly Seasonality Curve</h3></div><div class="chart-box" id="wiMonthChart"></div></div>
+            <div class="card"><div class="card-head"><h3>Day-of-Week Sensitivity</h3></div><div class="chart-box" id="wiDowChart"></div></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>Scenario Comparison Matrix (up to 4 flights)</h3>
+              <button class="btn btn-ghost btn-sm" id="clearCmpBtn" type="button">Clear All</button>
+            </div>
+            <div class="compare-grid" id="compareGrid"><p class="muted">Use “+ Compare” on the Predictor screen to pin flights here.</p></div>
+          </div>
+        </section>
+
+        <section class="view" id="view-connect">
+          <div class="grid-connect">
+            <div class="card">
+              <div class="card-head">
+                <h2>Multi-Leg Itinerary Builder</h2>
+                <div class="toolbar">
+                  <button class="btn btn-ghost btn-sm" id="addLegBtn" type="button">+ Add Leg 3</button>
+                  <button class="btn btn-ghost btn-sm" id="removeLegBtn" type="button">Remove Leg 3</button>
+                </div>
+              </div>
+              <div id="legsContainer"></div>
+              <button class="btn btn-primary btn-lg full" id="analyzeConnBtn" type="button">Run Monte Carlo Connection Risk (5,000 sims)</button>
+            </div>
+
+            <div class="stack">
+              <div class="card" id="connSummaryCard">
+                <div class="result-top">
+                  <div>
+                    <div class="result-eyebrow">Empirical residual simulation</div>
+                    <div class="result-verdict" id="connVerdict">Build your connecting trip</div>
+                  </div>
+                  <span class="tier-badge tier-LOW" id="connTier">READY</span>
+                </div>
+                <div id="connTimeline" class="conn-timeline"></div>
+                <div id="connMetrics" class="kpi-row"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="view-routes">
+          <div class="card">
+            <div class="card-head">
+              <h2>US Hub Network Map</h2>
+              <div class="toolbar">
+                <select id="mapMetric">
+                  <option value="delay_rate">Color by Delay Rate</option>
+                  <option value="flights">Color by Flight Volume</option>
+                  <option value="cancel_rate">Color by Cancel Rate</option>
+                </select>
+                <button class="btn btn-ghost btn-sm" id="mapResetBtn" type="button">Reset Selection</button>
+              </div>
+            </div>
+            <div class="map-layout">
+              <div class="map-box" id="hubMap"></div>
+              <div class="detail-pane" id="mapDetail">
+                <div class="muted">Click any airport node or route arc to inspect live KPIs and launch a prediction.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>20-Route Performance Leaderboard</h3>
+              <button class="btn btn-ghost btn-sm" id="exportRoutesBtn" type="button">Export CSV</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Route</th><th>Flights</th><th>Delay %</th><th>Cancel %</th><th>Divert %</th><th>Avg Arr Δ</th><th>Avg Dep Δ</th><th>Distance</th><th>Best Hr</th><th>Worst Hr</th><th></th></tr></thead>
+                <tbody id="routesTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="view-analytics">
+          <div class="card filter-bar">
+            <select id="anOrigin"><option value="">All Origins</option></select>
+            <select id="anDest"><option value="">All Destinations</option></select>
+            <select id="anMonth"><option value="">All Months</option></select>
+            <select id="anQuarter"><option value="">All Quarters</option><option value="1">Q1</option><option value="2">Q2</option><option value="3">Q3</option><option value="4">Q4</option></select>
+            <select id="anDow"><option value="">All Days</option></select>
+            <select id="anStatus"><option value="">All Statuses</option><option value="on_time">On Time</option><option value="delayed">Delayed</option><option value="cancelled">Cancelled</option><option value="diverted">Diverted</option></select>
+            <button class="btn btn-ghost btn-sm" id="anResetBtn" type="button">Reset</button>
+          </div>
+          <div class="kpi-row" id="anKpis"></div>
+          <div class="grid-2">
+            <div class="card"><div class="card-head"><h3>Monthly Delay Rate &amp; Volume</h3></div><div class="chart-box tall" id="anMonthlyChart"></div></div>
+            <div class="card"><div class="card-head"><h3>Arrival Delay Distribution (min)</h3></div><div class="chart-box tall" id="anHistChart"></div></div>
+            <div class="card"><div class="card-head"><h3>Origin vs Destination Delay %</h3></div><div class="chart-box" id="anAirportChart"></div></div>
+            <div class="card"><div class="card-head"><h3>Departure → Arrival Propagation</h3></div><div class="chart-box" id="anPropChart"></div></div>
+          </div>
+          <div class="card"><div class="card-head"><h3>Day-of-Week × Departure-Hour Delay Heatmap (%)</h3></div><div class="chart-box heatmap-box" id="anHeatmap"></div></div>
+          <div class="card"><div class="card-head"><h3>Pearson Correlation Matrix</h3></div><div class="chart-box corr-box" id="anCorr"></div></div>
+        </section>
+
+        <section class="view" id="view-explorer">
+          <div class="card filter-bar">
+            <input type="text" id="exQ" placeholder="Search flight #, tail #, route…" />
+            <select id="exOrigin"><option value="">Origin</option></select>
+            <select id="exDest"><option value="">Dest</option></select>
+            <select id="exMonth"><option value="">Month</option></select>
+            <select id="exStatus"><option value="">Status</option><option value="on_time">On Time</option><option value="delayed">Delayed</option><option value="cancelled">Cancelled</option><option value="diverted">Diverted</option></select>
+            <input type="number" id="exMinDelay" placeholder="Min Arr Δ" />
+            <button class="btn btn-primary btn-sm" id="exSearchBtn" type="button">Filter</button>
+            <button class="btn btn-ghost btn-sm" id="exExportBtn" type="button">Export CSV</button>
+          </div>
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th data-sort="month">Month</th><th data-sort="day_of_month">Day</th><th data-sort="day_of_week">DOW</th>
+                    <th data-sort="fl_num">Flight</th><th>Tail</th><th data-sort="origin">Route</th>
+                    <th data-sort="crs_dep_time">Dep</th><th data-sort="dep_delay">Dep Δ</th>
+                    <th data-sort="crs_arr_time">Arr</th><th data-sort="arr_delay">Arr Δ</th>
+                    <th data-sort="distance">Dist</th><th data-sort="status">Status</th><th></th>
+                  </tr>
+                </thead>
+                <tbody id="exTbody"></tbody>
+              </table>
+            </div>
+            <div class="pager">
+              <span class="muted small" id="exCount"></span>
+              <div class="toolbar">
+                <button class="btn btn-ghost btn-sm" id="exPrev" type="button">← Prev</button>
+                <span id="exPageLbl" class="small"></span>
+                <button class="btn btn-ghost btn-sm" id="exNext" type="button">Next →</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="view-batch">
+          <div class="card">
+            <div class="card-head">
+              <h2>Batch CSV Risk Scorer</h2>
+              <div class="toolbar">
+                <a class="btn btn-ghost btn-sm" href="/api/batch/template">Download Template CSV</a>
+                <button class="btn btn-ghost btn-sm" id="batchSampleBtn" type="button">Score Sample Batch</button>
+              </div>
+            </div>
+            <div class="batch-controls">
+              <select id="batchMode"><option value="pre">Pre-Departure Mode</option><option value="post">Post-Departure Mode</option></select>
+              <select id="batchModel"></select>
+              <input type="number" id="batchThresh" min="0.05" max="0.95" step="0.01" placeholder="Auto threshold" />
+            </div>
+            <div class="dropzone" id="dropzone">
+              <input type="file" id="batchFile" accept=".csv,text/csv" hidden />
+              <div class="dz-title">Drop a flight CSV here or click to browse</div>
+              <div class="muted small">Up to 2,000 rows · Columns: fl_num, month, day_of_month, day_of_week, origin, dest, crs_dep_time, crs_arr_time [, dep_delay]</div>
+            </div>
+          </div>
+          <div id="batchOutput" class="stack hidden">
+            <div class="kpi-row" id="batchKpis"></div>
+            <div class="card">
+              <div class="card-head"><h3>Scored Flights</h3><button class="btn btn-primary btn-sm" id="batchExportBtn" type="button">Download Scored CSV</button></div>
+              <div class="tier-bar" id="batchTierBar"></div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Row</th><th>Flight</th><th>Route</th><th>Date</th><th>Sched</th><th>Dep Δ</th><th>Delay %</th><th>Disrupt %</th><th>Exp Arr Δ</th><th>Tier</th><th>Verdict</th></tr></thead>
+                  <tbody id="batchTbody"></tbody>
+                </table>
+              </div>
+              <div id="batchErrors" class="muted small"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="view-models">
+          <div class="card audit-banner" id="auditBanner"></div>
+          <div class="card">
+            <div class="card-head">
+              <h2>Model Comparison &amp; Benchmarks</h2>
+              <div class="toolbar">
+                <div class="segmented" id="mlModeToggle">
+                  <button type="button" class="seg active" data-mlmode="pre">Pre-Departure</button>
+                  <button type="button" class="seg" data-mlmode="post">Post-Departure</button>
+                </div>
+                <select id="mlModelSelect"></select>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Model / Baseline</th><th>CV ROC-AUC</th><th>CV PR-AUC</th><th>CV F1</th><th>Test Acc</th><th>Test Prec</th><th>Test Rec</th><th>Test F1</th><th>Chrono F1</th><th>Brier</th><th>Opt t</th></tr></thead>
+                <tbody id="mlTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="card"><div class="card-head"><h3>ROC Curves</h3></div><div class="chart-box tall" id="rocChart"></div></div>
+            <div class="card"><div class="card-head"><h3>Precision-Recall Curves</h3></div><div class="chart-box tall" id="prChart"></div></div>
+            <div class="card"><div class="card-head"><h3>Confusion Matrix</h3><span class="muted small" id="cmLabel"></span></div><div class="chart-box" id="cmBox"></div></div>
+            <div class="card"><div class="card-head"><h3>Calibration Curve</h3></div><div class="chart-box" id="calChart"></div></div>
+            <div class="card"><div class="card-head"><h3>Top Feature Importances</h3></div><div class="chart-box" id="impChart"></div></div>
+            <div class="card"><div class="card-head"><h3>Slice Error Analysis</h3></div><div class="chart-box" id="sliceBox"></div></div>
+          </div>
+          <div class="kpi-row" id="mlExtraKpis"></div>
+        </section>
+
+        <section class="view" id="view-history">
+          <div class="card">
+            <div class="card-head"><h3>Watchlist / Favorite Flights</h3></div>
+            <div class="fav-grid" id="favGrid"><span class="muted small">Save routes with “☆ Watch” on the Predictor screen.</span></div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h2>Prediction Audit History</h2>
+              <div class="toolbar">
+                <span class="chip" id="fbBadge">Live Accuracy: —</span>
+                <input type="text" id="histQ" placeholder="Search…" />
+                <button class="btn btn-ghost btn-sm" id="histExportCsv" type="button">CSV</button>
+                <button class="btn btn-ghost btn-sm" id="histClearBtn" type="button">Clear All</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Time (UTC)</th><th>Mode</th><th>Model</th><th>Flight</th><th>Route</th><th>Delay %</th><th>Exp Δ</th><th>Verdict</th><th>Actual Outcome</th><th></th></tr></thead>
+                <tbody id="histTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="view-api">
+          <div class="grid-api">
+            <div class="card">
+              <div class="card-head"><h2>REST Endpoints</h2><a class="btn btn-ghost btn-sm" href="/api/openapi.json" target="_blank" rel="noopener">OpenAPI 3.0</a></div>
+              <div class="endpoint-list" id="endpointList"></div>
+            </div>
+            <div class="card">
+              <div class="card-head">
+                <h3 id="apiTitle">GET /api/health</h3>
+                <div class="toolbar">
+                  <button class="btn btn-ghost btn-sm" id="copyCurlBtn" type="button">Copy cURL</button>
+                  <button class="btn btn-primary btn-sm" id="sendApiBtn" type="button">Send Request</button>
+                </div>
+              </div>
+              <div class="field"><label for="apiPath">Path &amp; Query</label><input type="text" id="apiPath" value="/api/health" /></div>
+              <div class="field"><label for="apiBody">JSON Body (for POST/PATCH)</label><textarea id="apiBody" rows="7"></textarea></div>
+              <div class="api-resp-head"><span class="small muted">Response</span><span class="chip" id="apiStatus">—</span></div>
+              <pre class="code-box" id="apiResp">{}</pre>
+            </div>
+          </div>
+        </section>
+        <section class="view" id="view-casestudy">
+          <div class="card hero-landing">
+            <div class="hero-copy">
+              <div class="eyebrow-pill">ENGINEERING CASE STUDY</div>
+              <h2 class="hero-title">From a broken 19.2% prototype to a calibrated, production-grade product.</h2>
+              <p class="hero-desc">This page summarizes the exact bugs found in the original prototype, the ML and systems fixes applied, how AeroPulse compares to existing tools, and honest production limitations.</p>
+              <div class="btn-row">
+                <button class="btn btn-primary" type="button" id="copyResumeBtn">Copy Resume Bullets</button>
+                <button class="btn btn-ghost" type="button" data-jump="models">View Verified Metrics</button>
+              </div>
+            </div>
+            <div class="cs-stats">
+              <div class="kpi-card"><span class="kpi-lbl">Serving Recovery</span><strong>19.2% → 94.4%</strong><small>Post-dep accuracy</small></div>
+              <div class="kpi-card"><span class="kpi-lbl">Leakage Removed</span><strong>2 Modes</strong><small>Separate Pre vs Post</small></div>
+              <div class="kpi-card"><span class="kpi-lbl">Automated QA</span><strong>8 Tests + CI</strong><small>pytest + GitHub Actions</small></div>
+              <div class="kpi-card"><span class="kpi-lbl">Deploy Options</span><strong>3 Targets</strong><small>Render · Docker · Local</small></div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><h3>1. Root-Cause Audit of Original Prototype</h3><span class="tier-badge tier-HIGH">BEFORE</span></div>
+              <ul class="clean-list">
+                <li><strong>Missing Scaler in Serving:</strong> <code>StandardScaler</code> was fit in the notebook but never saved in <code>flight.pkl</code>. Raw <code>0</code> and <code>1</code> always went left at root split <code>DEP_DEL15 &lt;= 1.023</code>, making 34.8% of the tree unreachable and dropping live accuracy to <strong>19.19%</strong>.</li>
+                <li><strong>Time Format Skew:</strong> Training floored <code>CRS_ARR_TIME</code> to hours (<code>2143 → 21</code>); Flask fed raw <code>HHMM</code>.</li>
+                <li><strong>Reversed Delay Math:</strong> <code>(dept - actdept) &gt; 15</code> treated a 10-minute early flight (<code>14:00 → 13:50</code>) as delayed.</li>
+                <li><strong>Misleading Imputation &amp; Overfitting:</strong> Un-departed cancelled flights were labeled "on-time departure, delayed arrival," and the depth-24 tree scored 85.94%—below always predicting On Time (86.08%).</li>
+              </ul>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>2. Architectural Decisions in AeroPulse</h3><span class="tier-badge tier-LOW">AFTER</span></div>
+              <ul class="clean-list">
+                <li><strong>Zero-Leakage Pipelines:</strong> All encoders, scalers, and cyclical time features live inside <code>sklearn.pipeline.Pipeline</code> objects shared via <code>ml_core.py</code>.</li>
+                <li><strong>Calibrated Dual-Mode Inference:</strong> Honest <strong>Pre-Departure</strong> (booking) and <strong>Post-Departure</strong> (pushback) classifiers plus continuous arrival-delay regressors and a separate disruption classifier.</li>
+                <li><strong>Calibrated Probabilities:</strong> Removed rare-event <code>class_weight="balanced"</code> distortion so probabilities reflect real-world odds (<code>54.5% → 3.9%</code> disruption fix on normal flights).</li>
+                <li><strong>Rigorous Validation:</strong> 5-fold stratified CV, holdout test, chronological Nov–Dec split, slice analysis by airport/season, baseline comparison, and persistent feedback loop.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>3. Competitive Landscape Comparison</h3><span class="muted small">Grounded against typical GitHub Flask ML apps, Google Flights &amp; Flighty</span></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Capability</th><th>Typical GitHub Flask ML</th><th>Google Flights</th><th>Flighty</th><th>AeroPulse</th></tr></thead>
+                <tbody>
+                  <tr><td>Pre-Departure Prediction</td><td>Partial (often leaks dep time)</td><td class="text-low">Yes (historical tag)</td><td class="text-low">Yes</td><td class="text-low"><strong>Yes (zero-leakage)</strong></td></tr>
+                  <tr><td>Post-Departure / Live Delay Prob</td><td>Rare / single broken form</td><td class="muted">No</td><td class="text-low">Yes (live ops)</td><td class="text-low"><strong>Yes (94.4% acc)</strong></td></tr>
+                  <tr><td>Expected Delay Minutes + Band</td><td>Usually binary only</td><td>Rough tag only</td><td class="text-low">Yes</td><td class="text-low"><strong>Yes (MAE 9.6m)</strong></td></tr>
+                  <tr><td>Cancellation / Diversion Risk</td><td class="muted">No (often mislabeled)</td><td class="muted">No</td><td class="text-low">Yes</td><td class="text-low"><strong>Yes (0.843 AUC)</strong></td></tr>
+                  <tr><td>Per-Prediction "Why" Drivers</td><td class="muted">No</td><td>Broad note</td><td class="text-low">Yes (live ATC)</td><td class="text-low"><strong>Yes (ablation + plain English)</strong></td></tr>
+                  <tr><td>What-If &amp; Connection Monte Carlo</td><td class="muted">No</td><td class="muted">No</td><td>Layover alert</td><td class="text-low"><strong>Yes (5,000 sims)</strong></td></tr>
+                  <tr><td>Batch CSV, SQL Explorer &amp; Feedback</td><td>Basic CSV sometimes</td><td class="muted">No</td><td class="muted">No</td><td class="text-low"><strong>Yes (all built-in)</strong></td></tr>
+                  <tr><td>Open Model Benchmarks &amp; Audit</td><td class="muted">Single accuracy score</td><td class="muted">Closed</td><td class="muted">Closed</td><td class="text-low"><strong>Yes (CV + Chrono + Slices)</strong></td></tr>
+                  <tr><td>REST API + OpenAPI + Docker + CI</td><td class="muted">Rare</td><td class="muted">No public API</td><td class="muted">No public API</td><td class="text-low"><strong>Yes (19 endpoints)</strong></td></tr>
+                  <tr><td>Live Weather / FAA / Inbound Tail</td><td class="muted">Rare</td><td class="muted">No</td><td class="text-low"><strong>Yes (advantage)</strong></td><td class="muted">Planned (see roadmap)</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><h3>4. Honest Limitations</h3></div>
+              <ul class="clean-list">
+                <li>Historical dataset covers <strong>2016 Delta Air Lines</strong> flights across 5 US hubs only (no multi-year or multi-carrier drift coverage yet).</li>
+                <li>No live external telemetry (METAR/TAF weather, FAA ground stops, ATC staffing, or inbound aircraft tail-number turnaround chaining).</li>
+                <li>Pre-departure chronological F1 drops on Nov–Dec because December surges to 22.3% delays vs November's 5.5%—highlighting the need for multi-year seasonal training data.</li>
+              </ul>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>5. Production Roadmap</h3></div>
+              <ul class="clean-list">
+                <li>Integrate live NOAA/METAR weather &amp; FAA National Airspace System status feeds at inference time.</li>
+                <li>Chain inbound aircraft delay via <code>TAIL_NUM</code> rotation schedules (Flighty's highest-leverage signal).</li>
+                <li>Scale to full BTS On-Time Reporting (millions of flights/year) with PostgreSQL, scheduled retraining, and automated PSI/drift alerts.</li>
+                <li>Add user authentication, saved trip alerts via webhook/email, and streaming updates.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="cmdBackdrop">
+    <div class="cmd-modal" role="dialog" aria-modal="true" aria-label="Command palette">
+      <input type="text" id="cmdInput" placeholder="Jump to view, route, airport, or preset…" autocomplete="off" />
+      <div class="cmd-list" id="cmdList"></div>
+    </div>
+  </div>
+
+  <div class="tooltip hidden" id="chartTooltip"></div>
+  <div class="toast-stack" id="toastStack"></div>
+
+  <script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
 </html>
