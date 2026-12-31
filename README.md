@@ -206,7 +206,7 @@ Deploy directly using `render.yaml` or `Procfile`, which runs `gunicorn app:app 
 
 | Team Member | Role | Primary Responsibilities |
 |---|---|---|
-| Yasaswi Venkat Vutla | Project Lead | Machine Learning Engineer | Dual-mode ML pipelines, feature engineering, 6-model benchmarking, probability calibration, ablation explainability, disruption modeling, and Monte Carlo connection simulation |
+| Yasaswi Venkat Vutla | Project Lead and Machine Learning Engineer | Dual-mode ML pipelines, feature engineering, 6-model benchmarking, probability calibration, ablation explainability, disruption modeling, and Monte Carlo connection simulation |
 | Hemasri Vucha | Backend and API Developer | Flask architecture, 19 REST endpoints, OpenAPI 3.0 spec, SQLite data/history/feedback layer, thread-safe seeding, input validation, and CSV export security |
 | Sandeep Thiragabathina | Testing and DevOps Engineer | Project coordination, pytest suite, GitHub Actions CI, Docker containerization, Render deployment, Gunicorn tuning, and health checks |
 | Venkata Ramanji Varala | Frontend and Data Visualization Developer | 12-view web UI, dark/light themes, responsive layout, boarding-pass summary card, offline SVG charts, US hub network map, and batch CSV interface |
