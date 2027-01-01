@@ -4,8 +4,6 @@
 
 AeroPulse is an end-to-end machine learning web application that predicts flight arrival delays, expected delay minutes, and cancellation or diversion risk using historical 2016 Delta Air Lines data across five major US hubs. It supports both pre-departure predictions (when booking or planning) and post-departure predictions (after pushback, using exact minute-level departure delay), wrapped inside a Flask REST API and an interactive web dashboard.
 
-This version replaces an earlier prototype whose live serving accuracy had dropped to 19.19% due to missing feature scaling in `flight.pkl`, time format mismatch (`CRS_ARR_TIME` floored to hours in training vs raw `HHMM` in serving), and reversed `HHMM` subtraction in `app.py`.
-
 Live Demo: https://flight-delays-gxqr.onrender.com/
 
 ## Key Features
@@ -127,8 +125,8 @@ Flight-delays/
 |-- train_models.py               # Trains 6 ML models, regressors, and disruption model
 |-- db.py                         # SQLite schema, flight seeding, analytics, history
 |-- flightdata.csv                # Source dataset (11,231 flights, 2016, DL)
-|-- flight.pkl                    # Saved post-departure pipeline (backward compatibility)
-|-- flight delay analysis.ipynb   # Executed notebook (audit, EDA, 6-model benchmarks)
+|-- flight.pkl                    # Saved post-departure sklearn pipeline
+|-- flight delay analysis.ipynb   # Executed notebook (EDA and 6-model benchmarks)
 |
 |-- models/                       # Trained model artifacts and metrics
 |   |-- bundle.joblib             # All pre, post, regression, and disruption pipelines
@@ -248,7 +246,7 @@ gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120
 
 - `GET /api/health` - Service and database status
 - `GET /api/overview` - Executive KPIs and best benchmark summary
-- `GET /api/meta` - Airports, models, route defaults, and legacy audit details
+- `GET /api/meta` - Airports, models, route defaults, and dataset summary
 - `GET /api/openapi.json` - OpenAPI 3.0.3 specification
 - `POST /api/predict` - Pre- or post-departure delay, duration, and disruption prediction
 - `POST /api/whatif` - Sensitivity curves by hour, month, day of week, and departure delay
@@ -259,7 +257,7 @@ gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120
 - `GET /api/models` - Full evaluation metrics and curve coordinates
 - `GET/POST/DELETE /api/history`, `PATCH/DELETE /api/history/<id>`, `GET /api/history/export` - Prediction history and feedback
 - `GET/POST /api/favorites`, `DELETE /api/favorites/<id>` - Watched routes
-- `POST /prediction` - Backward-compatible legacy HTML form endpoint
+- `POST /prediction` - HTML form prediction endpoint
 
 ## Team and Roles
 

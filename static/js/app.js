@@ -11,10 +11,10 @@
     analytics: ["Analytics Studio", "Cross-filtered insights across all 11,231 Delta flights"],
     explorer: ["Flight Explorer", "Search, filter, sort, export & replay any real 2016 flight"],
     batch: ["Batch CSV Scorer", "Vectorized multi-flight scoring with risk-tier breakdown & CSV export"],
-    models: ["Model Lab", "Rigorous CV, chronological evaluation, ROC/PR/calibration & legacy audit"],
-    history: ["History & Feedback", "Persistent SQLite audit log with actual-outcome accuracy loop"],
-    api: ["API Console", "19 REST endpoints, OpenAPI 3.0 spec & copyable cURL snippets"],
-    casestudy: ["Engineering Case Study", "Audit findings, architecture, competitive comparison & roadmap"],
+    models: ["Model Lab", "6-model CV, holdout, chronological evaluation & calibration curves"],
+    history: ["History & Feedback", "Persistent SQLite log with actual-outcome accuracy loop"],
+    api: ["API Console", "20 /api routes, OpenAPI 3.0 spec & copyable cURL snippets"],
+    casestudy: ["Technical Overview", "Architecture, design choices, competitive comparison & roadmap"],
   };
 
   const PRESETS = {
@@ -637,17 +637,16 @@
   async function loadModels() {
     if (!state.modelsData) state.modelsData = await api("/api/models");
     const m = state.modelsData;
-    const leg = m.legacy_audit;
     const bestPost = m.modes.post.models[m.modes.post.best_model];
     const bestPre = m.modes.pre.models[m.modes.pre.best_model];
-    $("auditBanner").innerHTML = `
+    $("modelSummaryBanner").innerHTML = `
       <div class="result-top">
         <div>
-          <div class="result-eyebrow">Legacy Pipeline Audit → Production Upgrade</div>
-          <h3 style="margin:4px 0 8px">Serving accuracy recovered from <span class="text-high">${(leg.simulated_serving_accuracy * 100).toFixed(2)}%</span> → <span class="text-low">${(bestPost.test.accuracy * 100).toFixed(2)}%</span> (Post-Dep) · Pre-Dep PR-AUC: <span class="text-low">${bestPre.cv.pr_auc}</span></h3>
-          <div class="muted small">${leg.issues_fixed.join(" · ")}</div>
+          <div class="result-eyebrow">Active Production Benchmark Summary</div>
+          <h3 style="margin:4px 0 8px">Pre-Dep: <span class="text-low">${bestPre.name}</span> (PR-AUC ${bestPre.cv.pr_auc}) · Post-Dep: <span class="text-low">${bestPost.name}</span> (${(bestPost.test.accuracy * 100).toFixed(2)}% acc, PR-AUC ${bestPost.cv.pr_auc})</h3>
+          <div class="muted small">6 ML algorithms evaluated with 5-fold stratified CV, 80/20 holdout test, chronological Nov–Dec split, and Brier calibration.</div>
         </div>
-        <span class="tier-badge tier-LOW">FIXED</span>
+        <span class="tier-badge tier-LOW">6 MODELS</span>
       </div>
     `;
     renderMlMode();
@@ -853,7 +852,7 @@
   async function loadOverview() {
     const ov = await api("/api/overview");
     $("ovProofKpis").innerHTML = [
-      ["Post-Dep Accuracy", `${(ov.best_post.test.accuracy * 100).toFixed(1)}%`, `vs ${(ov.legacy_audit.simulated_serving_accuracy * 100).toFixed(1)}% legacy`],
+      ["Post-Dep Accuracy", `${(ov.best_post.test.accuracy * 100).toFixed(1)}%`, `CV ROC-AUC ${ov.best_post.cv.roc_auc.toFixed(3)}`],
       ["ROC-AUC / PR-AUC", `${ov.best_post.cv.roc_auc.toFixed(3)} / ${ov.best_post.cv.pr_auc.toFixed(3)}`, "5-fold CV (Post-Dep)"],
       ["Disruption ROC-AUC", `${ov.disruption.roc_auc.toFixed(3)}`, `PR-AUC ${ov.disruption.pr_auc.toFixed(3)}`],
       ["Verified Dataset", ov.dataset.total_rows.toLocaleString(), `5 US hubs · 20 routes`],
@@ -1035,10 +1034,9 @@
     $("copyResumeBtn").onclick = () => {
       const text = [
         "AeroPulse — Flight Delay Intelligence Platform (Python, Flask, scikit-learn, SQLite, SVG/JS, Docker, Render)",
-        "• Audited a legacy flight delay prototype and diagnosed training/serving skew (missing StandardScaler, HHMM mismatch, reversed delay math) that dropped live accuracy to 19.2%.",
-        "• Built zero-leakage dual-mode sklearn Pipelines (Pre- & Post-Departure), boosting Post-Departure accuracy to 94.4% (0.918 ROC-AUC, 0.804 PR-AUC) and cutting delay MAE to 9.6 min.",
-        "• Engineered a dedicated cancellation/diversion classifier (0.843 ROC-AUC), baseline-ablation explainability, and 5,000-draw Monte Carlo missed-connection simulator.",
-        "• Delivered a 12-view SaaS UI, 19-endpoint REST API with OpenAPI 3.0 spec, SQLite feedback loop, batch CSV scorer, pytest suite, Dockerfile, and GitHub Actions CI.",
+        "• Built zero-leakage dual-mode sklearn Pipelines (Pre- & Post-Departure), reaching 94.4% Post-Departure accuracy (0.918 ROC-AUC, 0.804 PR-AUC) and 9.6-min delay MAE across 6 compared ML models.",
+        "• Engineered a calibrated cancellation/diversion classifier (0.843 ROC-AUC), baseline-ablation explainability, and 5,000-draw Monte Carlo missed-connection simulator.",
+        "• Shipped a 12-view web platform, 20-route Flask REST API with OpenAPI 3.0 spec, SQLite feedback loop, batch CSV scorer, pytest suite, Dockerfile, and GitHub Actions CI.",
       ].join("\n");
       navigator.clipboard.writeText(text);
       toast("Resume bullets copied to clipboard");

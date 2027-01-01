@@ -116,7 +116,7 @@ def home():
 
 
 @app.route("/prediction", methods=["POST"])
-def legacy_predict():
+def form_predict():
     ensure_db()
     try:
         form = request.form.to_dict()
@@ -158,7 +158,6 @@ def api_meta():
             for mode in ("pre", "post")
         },
         "dataset": eng.metrics["dataset"],
-        "legacy_audit": eng.metrics["legacy_audit"],
     })
 
 
@@ -299,7 +298,6 @@ def api_overview():
     post_best_k = eng.best_keys["post"]
     return jsonify({
         "dataset": eng.metrics["dataset"],
-        "legacy_audit": eng.metrics["legacy_audit"],
         "best_pre": eng.metrics["modes"]["pre"]["models"][pre_best_k],
         "best_post": eng.metrics["modes"]["post"]["models"][post_best_k],
         "regressors": eng.metrics["regressors"],
@@ -314,11 +312,11 @@ def api_overview():
 def api_openapi():
     return jsonify({
         "openapi": "3.0.3",
-        "info": {"title": "AeroPulse Flight Delay Intelligence API", "version": "2.0.0"},
+        "info": {"title": "AeroPulse Flight Delay Intelligence API", "version": "1.0.0"},
         "paths": {
             "/api/health": {"get": {"summary": "Service and database health"}},
             "/api/overview": {"get": {"summary": "Executive KPIs, best benchmarks, and route highlights"}},
-            "/api/meta": {"get": {"summary": "Airports, models, route defaults, and audit metadata"}},
+            "/api/meta": {"get": {"summary": "Airports, models, route defaults, and dataset metadata"}},
             "/api/predict": {"post": {"summary": "Single-flight pre- or post-departure delay, duration, and disruption prediction"}},
             "/api/whatif": {"post": {"summary": "Hour, month, weekday, and departure-delay sensitivity curves"}},
             "/api/connection": {"post": {"summary": "2-3 leg Monte Carlo missed-connection analysis"}},

@@ -151,7 +151,7 @@ def test_batch_csv_and_analytics_and_explorer(client):
     assert client.get("/api/flights/export?limit=5").mimetype == "text/csv"
 
 
-def test_history_feedback_favorites_and_legacy_route(client):
+def test_history_feedback_favorites_and_form_route(client):
     p = client.post("/api/predict", json={
         "mode": "pre", "fl_num": 1399, "month": 7, "day_of_month": 15, "day_of_week": 3,
         "origin": "ATL", "dest": "SEA", "crs_dep_time": "18:40", "crs_arr_time": "21:43", "save": True,

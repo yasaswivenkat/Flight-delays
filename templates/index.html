@@ -73,7 +73,7 @@
       </header>
 
       {% if showcase %}
-      <div class="legacy-banner" role="status">{{ showcase }}</div>
+      <div class="result-banner" role="status">{{ showcase }}</div>
       {% endif %}
 
       <main class="content">
@@ -98,7 +98,7 @@
               <span class="muted small">Click any stage to open the live module</span>
             </div>
             <div class="pipeline-flow">
-              <button class="pipe-step" type="button" data-jump="explorer"><span class="pipe-num">01</span><strong>Data &amp; SQLite</strong><small>11,231 audited flights · 20 routes</small></button>
+              <button class="pipe-step" type="button" data-jump="explorer"><span class="pipe-num">01</span><strong>Data &amp; SQLite</strong><small>11,231 flights · 20 routes</small></button>
               <span class="pipe-arrow">→</span>
               <button class="pipe-step" type="button" data-jump="models"><span class="pipe-num">02</span><strong>Zero-Leakage ML</strong><small>6 tuned pipelines + calibrators</small></button>
               <span class="pipe-arrow">→</span>
@@ -509,7 +509,7 @@
         </section>
 
         <section class="view" id="view-models">
-          <div class="card audit-banner" id="auditBanner"></div>
+          <div class="card summary-banner" id="modelSummaryBanner"></div>
           <div class="card">
             <div class="card-head">
               <h2>Model Comparison &amp; Benchmarks</h2>
@@ -547,7 +547,7 @@
           </div>
           <div class="card">
             <div class="card-head">
-              <h2>Prediction Audit History</h2>
+              <h2>Prediction History</h2>
               <div class="toolbar">
                 <span class="chip" id="fbBadge">Live Accuracy: —</span>
                 <input type="text" id="histQ" placeholder="Search…" />
@@ -588,17 +588,17 @@
         <section class="view" id="view-casestudy">
           <div class="card hero-landing">
             <div class="hero-copy">
-              <div class="eyebrow-pill">ENGINEERING CASE STUDY</div>
-              <h2 class="hero-title">From a broken 19.2% prototype to a calibrated, production-grade product.</h2>
-              <p class="hero-desc">This page summarizes the exact bugs found in the original prototype, the ML and systems fixes applied, how AeroPulse compares to existing tools, and honest production limitations.</p>
+              <div class="eyebrow-pill">TECHNICAL OVERVIEW</div>
+              <h2 class="hero-title">Calibrated dual-mode flight delay prediction built end to end.</h2>
+              <p class="hero-desc">This page summarizes AeroPulse's architecture, ML design choices, comparison with existing tools, current limitations, and production roadmap.</p>
               <div class="btn-row">
                 <button class="btn btn-primary" type="button" id="copyResumeBtn">Copy Resume Bullets</button>
-                <button class="btn btn-ghost" type="button" data-jump="models">View Verified Metrics</button>
+                <button class="btn btn-ghost" type="button" data-jump="models">View Model Metrics</button>
               </div>
             </div>
             <div class="cs-stats">
-              <div class="kpi-card"><span class="kpi-lbl">Serving Recovery</span><strong>19.2% → 94.4%</strong><small>Post-dep accuracy</small></div>
-              <div class="kpi-card"><span class="kpi-lbl">Leakage Removed</span><strong>2 Modes</strong><small>Separate Pre vs Post</small></div>
+              <div class="kpi-card"><span class="kpi-lbl">Post-Dep Accuracy</span><strong>94.4%</strong><small>0.918 ROC-AUC</small></div>
+              <div class="kpi-card"><span class="kpi-lbl">ML Models</span><strong>6 Compared</strong><small>Pre &amp; Post modes</small></div>
               <div class="kpi-card"><span class="kpi-lbl">Automated QA</span><strong>8 Tests + CI</strong><small>pytest + GitHub Actions</small></div>
               <div class="kpi-card"><span class="kpi-lbl">Deploy Options</span><strong>3 Targets</strong><small>Render · Docker · Local</small></div>
             </div>
@@ -606,21 +606,21 @@
 
           <div class="grid-2">
             <div class="card">
-              <div class="card-head"><h3>1. Root-Cause Audit of Original Prototype</h3><span class="tier-badge tier-HIGH">BEFORE</span></div>
+              <div class="card-head"><h3>1. Core Engineering Principles</h3></div>
               <ul class="clean-list">
-                <li><strong>Missing Scaler in Serving:</strong> <code>StandardScaler</code> was fit in the notebook but never saved in <code>flight.pkl</code>. Raw <code>0</code> and <code>1</code> always went left at root split <code>DEP_DEL15 &lt;= 1.023</code>, making 34.8% of the tree unreachable and dropping live accuracy to <strong>19.19%</strong>.</li>
-                <li><strong>Time Format Skew:</strong> Training floored <code>CRS_ARR_TIME</code> to hours (<code>2143 → 21</code>); Flask fed raw <code>HHMM</code>.</li>
-                <li><strong>Reversed Delay Math:</strong> <code>(dept - actdept) &gt; 15</code> treated a 10-minute early flight (<code>14:00 → 13:50</code>) as delayed.</li>
-                <li><strong>Misleading Imputation &amp; Overfitting:</strong> Un-departed cancelled flights were labeled "on-time departure, delayed arrival," and the depth-24 tree scored 85.94%—below always predicting On Time (86.08%).</li>
+                <li><strong>Shared Feature Pipeline:</strong> <code>ml_core.engineer_dataframe()</code> runs identically during training and live serving so preprocessing cannot drift.</li>
+                <li><strong>Zero-Leakage Design:</strong> Encoders and scalers live inside <code>sklearn.pipeline.Pipeline</code> objects, and pre-departure mode excludes pushback delay entirely.</li>
+                <li><strong>Accurate Time Math:</strong> Parses <code>HH:MM</code> and <code>HHMM</code> to minutes, normalizes <code>24:00</code> to <code>00:00</code>, wraps across midnight, and marks <code>&gt;= 15</code> min as delayed.</li>
+                <li><strong>Dedicated Disruption Model:</strong> Cancellations (114) and diversions (74) are scored separately rather than mixed into arrival-delay labels.</li>
               </ul>
             </div>
             <div class="card">
-              <div class="card-head"><h3>2. Architectural Decisions in AeroPulse</h3><span class="tier-badge tier-LOW">AFTER</span></div>
+              <div class="card-head"><h3>2. Modeling &amp; Evaluation Choices</h3></div>
               <ul class="clean-list">
-                <li><strong>Zero-Leakage Pipelines:</strong> All encoders, scalers, and cyclical time features live inside <code>sklearn.pipeline.Pipeline</code> objects shared via <code>ml_core.py</code>.</li>
-                <li><strong>Calibrated Dual-Mode Inference:</strong> Honest <strong>Pre-Departure</strong> (booking) and <strong>Post-Departure</strong> (pushback) classifiers plus continuous arrival-delay regressors and a separate disruption classifier.</li>
-                <li><strong>Calibrated Probabilities:</strong> Removed rare-event <code>class_weight="balanced"</code> distortion so probabilities reflect real-world odds (<code>54.5% → 3.9%</code> disruption fix on normal flights).</li>
-                <li><strong>Rigorous Validation:</strong> 5-fold stratified CV, holdout test, chronological Nov–Dec split, slice analysis by airport/season, baseline comparison, and persistent feedback loop.</li>
+                <li><strong>Dual-Mode Inference:</strong> <strong>Pre-Departure</strong> (booking phase) and <strong>Post-Departure</strong> (after pushback) models tailored to what is known at prediction time.</li>
+                <li><strong>Calibrated Probabilities:</strong> Trained without rare-event class weighting distortion so predicted probabilities reflect real observed odds.</li>
+                <li><strong>Rigorous Validation:</strong> 5-fold stratified CV, 80/20 holdout test, chronological Nov–Dec split, slice analysis by airport/season, and baseline checks.</li>
+                <li><strong>Actionable Outputs:</strong> Delay-minute regression with MAE bands, baseline-ablation drivers, and 5,000-draw Monte Carlo connection risk.</li>
               </ul>
             </div>
           </div>
@@ -638,7 +638,7 @@
                   <tr><td>Per-Prediction "Why" Drivers</td><td class="muted">No</td><td>Broad note</td><td class="text-low">Yes (live ATC)</td><td class="text-low"><strong>Yes (ablation + plain English)</strong></td></tr>
                   <tr><td>What-If &amp; Connection Monte Carlo</td><td class="muted">No</td><td class="muted">No</td><td>Layover alert</td><td class="text-low"><strong>Yes (5,000 sims)</strong></td></tr>
                   <tr><td>Batch CSV, SQL Explorer &amp; Feedback</td><td>Basic CSV sometimes</td><td class="muted">No</td><td class="muted">No</td><td class="text-low"><strong>Yes (all built-in)</strong></td></tr>
-                  <tr><td>Open Model Benchmarks &amp; Audit</td><td class="muted">Single accuracy score</td><td class="muted">Closed</td><td class="muted">Closed</td><td class="text-low"><strong>Yes (CV + Chrono + Slices)</strong></td></tr>
+                  <tr><td>Open Model Benchmarks</td><td class="muted">Single accuracy score</td><td class="muted">Closed</td><td class="muted">Closed</td><td class="text-low"><strong>Yes (CV + Chrono + Slices)</strong></td></tr>
                   <tr><td>REST API + OpenAPI + Docker + CI</td><td class="muted">Rare</td><td class="muted">No public API</td><td class="muted">No public API</td><td class="text-low"><strong>Yes (19 endpoints)</strong></td></tr>
                   <tr><td>Live Weather / FAA / Inbound Tail</td><td class="muted">Rare</td><td class="muted">No</td><td class="text-low"><strong>Yes (advantage)</strong></td><td class="muted">Planned (see roadmap)</td></tr>
                 </tbody>
