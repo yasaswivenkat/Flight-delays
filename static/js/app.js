@@ -37,10 +37,16 @@
     { method: "GET", path: "/api/analytics?origin=JFK", body: "" },
     { method: "GET", path: "/api/flights?status=delayed&limit=10", body: "" },
     { method: "GET", path: "/api/flights/lookup?fl_num=1399", body: "" },
+    { method: "GET", path: "/api/flights/export?limit=10", body: "" },
+    { method: "GET", path: "/api/batch/template", body: "" },
     { method: "GET", path: "/api/models", body: "" },
     { method: "GET", path: "/api/history", body: "" },
+    { method: "GET", path: "/api/history/export", body: "" },
     { method: "GET", path: "/api/favorites", body: "" },
   ];
+
+  const MOON_SVG = `<svg viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`;
+  const SUN_SVG = `<svg viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`;
 
   const state = {
     meta: null,
@@ -50,6 +56,9 @@
     batchResults: [],
     routesData: null,
     modelsData: null,
+    analyticsData: null,
+    whatIfData: null,
+    activeView: "overview",
     mlMode: "pre",
     exPage: 1,
     exSort: "id",
@@ -57,6 +66,9 @@
     activeApiMethod: "GET",
     loadedViews: new Set(),
     legsCount: 2,
+    wiTimer: null,
+    wiSeq: 0,
+    histTimer: null,
   };
 
   function toast(msg, isErr = false) {
@@ -142,6 +154,7 @@
   };
 
   function switchView(name) {
+    state.activeView = name;
     document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${name}`));
     document.querySelectorAll(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.view === name));
     const [t, s] = VIEW_META[name] || ["AeroPulse", ""];
@@ -155,6 +168,23 @@
     if (name === "models" && !state.loadedViews.has("models")) loadModels();
     if (name === "history") loadHistory();
     state.loadedViews.add(name);
+  }
+
+  function updateThemeIcon() {
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    $("themeToggle").innerHTML = isDark ? SUN_SVG : MOON_SVG;
+    $("themeToggle").setAttribute("title", isDark ? "Switch to light theme" : "Switch to dark theme");
+  }
+
+  function rerenderActiveCharts() {
+    if (state.lastPred) {
+      AeroCharts.renderGauge($("riskGauge"), state.lastPred.delay_prob, "Delay Prob");
+      AeroCharts.renderImpactChart($("impactChart"), state.lastPred.feature_impacts);
+    }
+    if (state.routesData) renderMap();
+    if (state.analyticsData) drawAnalyticsCharts(state.analyticsData);
+    if (state.whatIfData) drawWhatIfCharts(state.whatIfData, Number($("wiHour").value));
+    if (state.modelsData) renderMlMode();
   }
 
   function setMode(mode) {
@@ -300,11 +330,17 @@
     $("similarTbody").querySelectorAll("[data-simidx]").forEach((btn) =>
       btn.addEventListener("click", () => replayFlight(sims[Number(btn.dataset.simidx)]))
     );
+    const rc = $("resultCard");
+    if (rc) { rc.classList.remove("updated"); void rc.offsetWidth; rc.classList.add("updated"); }
     if (res.history_id) refreshHistCount();
   }
 
   async function runPredict(e, skipSave = false) {
     if (e) e.preventDefault();
+    const btn = $("predictSubmit");
+    const origTxt = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "Analyzing…";
     try {
       const payload = getPayloadFromForm();
       if (skipSave) payload.save = false;
@@ -317,6 +353,9 @@
       toast(`${res.normalized.route}: ${res.verdict} (${res.delay_prob}%)`);
     } catch (err) {
       toast(err.message, true);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = origTxt;
     }
   }
 
@@ -411,7 +450,25 @@
     );
   }
 
+  function drawWhatIfCharts(data, hour) {
+    AeroCharts.renderLineChart($("wiHourChart"), data.by_hour, "label", "prob", { suffix: "%", activeIndex: hour, height: 260, yMin: 0 });
+    AeroCharts.renderLineChart($("wiDelayChart"), data.by_dep_delay, "dep_delay", "prob", { suffix: "%", color: "#c2410c", height: 260, yMin: 0, yMax: 100, tip: (d) => `<strong>Dep Δ ${d.dep_delay}m</strong><br/>Delay Prob: ${d.prob}%<br/>Exp Arr Δ: ${d.expected_arr_delay}m` });
+    AeroCharts.renderBarChart($("wiMonthChart"), data.by_month, "label", "prob", { suffix: "%", colorFn: (d) => AeroCharts.colorForRisk(d.prob) });
+    AeroCharts.renderBarChart($("wiDowChart"), data.by_dow, "label", "prob", { suffix: "%", colorFn: (d) => AeroCharts.colorForRisk(d.prob) });
+  }
+
+  function scheduleWhatIf() {
+    $("wiHourLbl").textContent = `${String(Number($("wiHour").value)).padStart(2, "0")}:00`;
+    $("wiMonthLbl").textContent = MONTH_NAMES[Number($("wiMonth").value)];
+    $("wiDowLbl").textContent = DOW_NAMES[Number($("wiDow").value)];
+    const delay = Number($("wiDelay").value);
+    $("wiDelayLbl").textContent = `${delay >= 0 ? "+" : ""}${delay}m`;
+    clearTimeout(state.wiTimer);
+    state.wiTimer = setTimeout(runWhatIf, 140);
+  }
+
   async function runWhatIf() {
+    const seq = ++state.wiSeq;
     const base = getPayloadFromForm();
     const hour = Number($("wiHour").value);
     const month = Number($("wiMonth").value);
@@ -442,6 +499,8 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
+      if (seq !== state.wiSeq) return;
+      state.whatIfData = data;
       $("wiBestCards").innerHTML = [
         ["Best Hour", data.best.hour.label, `${data.best.hour.prob}% delay prob`],
         ["Worst Hour", data.worst.hour.label, `${data.worst.hour.prob}% delay prob`],
@@ -450,12 +509,9 @@
         ["Best Day", data.best.dow.label, `${data.best.dow.prob}% delay prob`],
         ["Expected Arr Δ", `${data.current_expected_delay >= 0 ? "+" : ""}${data.current_expected_delay}m`, "Active slider state"],
       ].map(([l, v, s]) => `<div class="kpi-card"><span class="kpi-lbl">${l}</span><strong>${v}</strong><small>${s}</small></div>`).join("");
-      AeroCharts.renderLineChart($("wiHourChart"), data.by_hour, "label", "prob", { suffix: "%", activeIndex: hour, height: 260, yMin: 0 });
-      AeroCharts.renderLineChart($("wiDelayChart"), data.by_dep_delay, "dep_delay", "prob", { suffix: "%", color: "#c2410c", height: 260, yMin: 0, yMax: 100, tip: (d) => `<strong>Dep Δ ${d.dep_delay}m</strong><br/>Delay Prob: ${d.prob}%<br/>Exp Arr Δ: ${d.expected_arr_delay}m` });
-      AeroCharts.renderBarChart($("wiMonthChart"), data.by_month, "label", "prob", { suffix: "%", colorFn: (d) => AeroCharts.colorForRisk(d.prob) });
-      AeroCharts.renderBarChart($("wiDowChart"), data.by_dow, "label", "prob", { suffix: "%", colorFn: (d) => AeroCharts.colorForRisk(d.prob) });
+      drawWhatIfCharts(data, hour);
     } catch (err) {
-      toast(err.message, true);
+      if (seq === state.wiSeq) toast(err.message, true);
     }
   }
 
@@ -493,6 +549,10 @@
   }
 
   async function analyzeConnection() {
+    const btn = $("analyzeConnBtn");
+    const origTxt = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "Simulating 5,000 draws…";
     const legs = [...document.querySelectorAll(".leg-box")].map((b) => ({
       mode: "pre",
       origin: b.querySelector(".leg-orig").value,
@@ -526,6 +586,9 @@
       ).join("");
     } catch (err) {
       toast(err.message, true);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = origTxt;
     }
   }
 
@@ -557,6 +620,13 @@
     );
   }
 
+  function popDetailPane() {
+    const dp = $("mapDetail");
+    dp.classList.remove("pop");
+    void dp.offsetWidth;
+    dp.classList.add("pop");
+  }
+
   function renderMap() {
     if (!state.routesData) return;
     const metric = $("mapMetric").value;
@@ -570,6 +640,7 @@
           <div class="kpi-mini"><span class="kpi-lbl">Cancel / Divert</span><strong>${ap.cancel_rate}% / ${ap.divert_rate}%</strong><small>Peak hour: ${ap.busiest_hour}:00</small></div>
           <button class="btn btn-primary btn-sm" id="mapUseHub">Predict from ${ap.code}</button>
         `;
+        popDetailPane();
         $("mapUseHub").onclick = () => {
           $("fOrigin").value = ap.code;
           if ($("fDest").value === ap.code) $("fDest").value = ap.code === "ATL" ? "SEA" : "ATL";
@@ -585,6 +656,7 @@
           <div class="kpi-mini"><span class="kpi-lbl">Cancel / Divert</span><strong>${r.cancel_rate}% / ${r.divert_rate}%</strong></div>
           <button class="btn btn-primary btn-sm" id="mapUseRoute">Predict ${r.origin} → ${r.dest}</button>
         `;
+        popDetailPane();
         $("mapUseRoute").onclick = () => {
           $("fOrigin").value = r.origin; $("fDest").value = r.dest;
           updateRoutePlaceholders(); switchView("predict"); runPredict();
@@ -593,28 +665,37 @@
     );
   }
 
-  async function loadAnalytics() {
-    const qs = new URLSearchParams({
-      origin: $("anOrigin").value, dest: $("anDest").value,
-      month: $("anMonth").value, quarter: $("anQuarter").value,
-      day_of_week: $("anDow").value, status: $("anStatus").value,
-    });
-    const d = await api(`/api/analytics?${qs}`);
-    const k = d.kpi;
-    $("anKpis").innerHTML = [
-      ["Total Flights", (k.total || 0).toLocaleString(), `Avg dist ${k.avg_distance || 0} mi`],
-      ["On-Time Rate", `${k.on_time_rate ?? 0}%`, `${(k.on_time || 0).toLocaleString()} flights`],
-      ["Delayed Rate", `${k.delay_rate ?? 0}%`, `${(k.delayed || 0).toLocaleString()} flights`],
-      ["Cancel / Divert", `${k.cancel_rate ?? 0}% / ${k.divert_rate ?? 0}%`, `${k.cancelled || 0} / ${k.diverted || 0} flights`],
-      ["Avg Arr Delay", `${k.avg_arr_delay ?? 0}m`, `Max ${k.max_arr_delay ?? 0}m`],
-      ["Avg Dep Delay", `${k.avg_dep_delay ?? 0}m`, "Completed flights"],
-    ].map(([l, v, s]) => `<div class="kpi-card"><span class="kpi-lbl">${l}</span><strong>${v}</strong><small>${s}</small></div>`).join("");
+  function drawAnalyticsCharts(d) {
     AeroCharts.renderComboChart($("anMonthlyChart"), d.monthly);
     AeroCharts.renderBarChart($("anHistChart"), d.histogram, "label", "count", { colorFn: (x) => x.delayed ? "#b91c1c" : "#0f766e", height: 250 });
     AeroCharts.renderGroupedAirports($("anAirportChart"), d.by_origin, d.by_dest);
     AeroCharts.renderLineChart($("anPropChart"), d.dep_vs_arr, "bucket", "arr_delay_rate", { suffix: "%", color: "#c2410c", yMin: 0, yMax: 100, tip: (x) => `<strong>Dep Δ ${x.bucket}..${x.bucket + 9}m</strong><br/>Arr ≥15m: ${x.arr_delay_rate}%<br/>Avg Arr Δ: ${x.avg_arr_delay}m<br/>n=${x.n}` });
     AeroCharts.renderHeatmap($("anHeatmap"), d.heatmap);
     AeroCharts.renderCorrMatrix($("anCorr"), d.correlation);
+  }
+
+  async function loadAnalytics() {
+    try {
+      const qs = new URLSearchParams({
+        origin: $("anOrigin").value, dest: $("anDest").value,
+        month: $("anMonth").value, quarter: $("anQuarter").value,
+        day_of_week: $("anDow").value, status: $("anStatus").value,
+      });
+      const d = await api(`/api/analytics?${qs}`);
+      state.analyticsData = d;
+      const k = d.kpi;
+      $("anKpis").innerHTML = [
+        ["Total Flights", (k.total || 0).toLocaleString(), `Avg dist ${k.avg_distance || 0} mi`],
+        ["On-Time Rate", `${k.on_time_rate ?? 0}%`, `${(k.on_time || 0).toLocaleString()} flights`],
+        ["Delayed Rate", `${k.delay_rate ?? 0}%`, `${(k.delayed || 0).toLocaleString()} flights`],
+        ["Cancel / Divert", `${k.cancel_rate ?? 0}% / ${k.divert_rate ?? 0}%`, `${k.cancelled || 0} / ${k.diverted || 0} flights`],
+        ["Avg Arr Delay", `${k.avg_arr_delay ?? 0}m`, `Max ${k.max_arr_delay ?? 0}m`],
+        ["Avg Dep Delay", `${k.avg_dep_delay ?? 0}m`, "Completed flights"],
+      ].map(([l, v, s]) => `<div class="kpi-card"><span class="kpi-lbl">${l}</span><strong>${v}</strong><small>${s}</small></div>`).join("");
+      drawAnalyticsCharts(d);
+    } catch (err) {
+      toast(err.message, true);
+    }
   }
 
   async function loadExplorer() {
@@ -638,6 +719,10 @@
         <td><button class="btn btn-ghost btn-sm" data-exidx="${idx}">Replay</button></td>
       </tr>
     `).join("") || `<tr><td colspan="13" class="muted center">No matching flights</td></tr>`;
+    document.querySelectorAll("#view-explorer th[data-sort]").forEach((th) => {
+      th.classList.toggle("sorted-asc", th.dataset.sort === state.exSort && state.exOrder === "asc");
+      th.classList.toggle("sorted-desc", th.dataset.sort === state.exSort && state.exOrder === "desc");
+    });
     $("exTbody").querySelectorAll("[data-exidx]").forEach((b) =>
       b.addEventListener("click", () => replayFlight(d.items[Number(b.dataset.exidx)]))
     );
@@ -780,7 +865,10 @@
       })
     );
     $("favGrid").querySelectorAll("[data-delfav]").forEach((b) =>
-      b.addEventListener("click", async () => { await api(`/api/favorites/${b.dataset.delfav}`, { method: "DELETE" }); loadHistory(); })
+      b.addEventListener("click", async () => {
+        try { await api(`/api/favorites/${b.dataset.delfav}`, { method: "DELETE" }); loadHistory(); }
+        catch (err) { toast(err.message, true); }
+      })
     );
     $("histTbody").innerHTML = h.items.map((r) => `
       <tr>
@@ -802,12 +890,17 @@
     `).join("") || `<tr><td colspan="10" class="muted center">No saved predictions yet</td></tr>`;
     $("histTbody").querySelectorAll("[data-outcome]").forEach((sel) =>
       sel.addEventListener("change", async () => {
-        await api(`/api/history/${sel.dataset.outcome}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ actual_outcome: sel.value }) });
-        toast("Actual outcome updated"); loadHistory();
+        try {
+          await api(`/api/history/${sel.dataset.outcome}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ actual_outcome: sel.value }) });
+          toast("Actual outcome updated"); loadHistory();
+        } catch (err) { toast(err.message, true); }
       })
     );
     $("histTbody").querySelectorAll("[data-delhist]").forEach((b) =>
-      b.addEventListener("click", async () => { await api(`/api/history/${b.dataset.delhist}`, { method: "DELETE" }); loadHistory(); })
+      b.addEventListener("click", async () => {
+        try { await api(`/api/history/${b.dataset.delhist}`, { method: "DELETE" }); loadHistory(); }
+        catch (err) { toast(err.message, true); }
+      })
     );
   }
 
@@ -830,6 +923,8 @@
     );
     $("sendApiBtn").onclick = async () => {
       const t0 = performance.now();
+      inflight += 1;
+      setLoader(true);
       try {
         const opts = { method: state.activeApiMethod };
         if (["POST", "PATCH"].includes(state.activeApiMethod) && $("apiBody").value.trim()) {
@@ -845,6 +940,9 @@
       } catch (err) {
         $("apiStatus").textContent = "ERR";
         $("apiResp").textContent = err.message;
+      } finally {
+        inflight = Math.max(0, inflight - 1);
+        if (!inflight) setLoader(false);
       }
     };
     $("copyCurlBtn").onclick = () => {
@@ -892,11 +990,16 @@
     return true;
   }
 
+  function safeCsvCell(v) {
+    let s = String(v ?? "");
+    if (/^[=+\-@\t\r]/.test(s) && !/^-\d+(\.\d+)?$/.test(s)) s = "'" + s;
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+
   function exportCsvFromArray(rows, filename) {
     if (!rows.length) return;
     const keys = Object.keys(rows[0]);
-    const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const csv = [keys.join(","), ...rows.map((r) => keys.map((k) => esc(r[k])).join(","))].join("\n");
+    const csv = [keys.join(","), ...rows.map((r) => keys.map((k) => safeCsvCell(r[k])).join(","))].join("\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
     a.download = filename; a.click();
@@ -924,6 +1027,8 @@
   async function runQuickOverviewCheck() {
     const origin = $("ovOrigin").value, dest = $("ovDest").value, mode = $("ovMode").value;
     if (origin === dest) return toast("Origin and destination must differ", true);
+    const btn = $("ovCheckBtn");
+    btn.disabled = true;
     try {
       const payload = { mode, fl_num: 1399, date: "2026-07-15", origin, dest, crs_dep_time: "14:00", crs_arr_time: "17:00" };
       if (mode === "post") payload.dep_delay = 45;
@@ -947,19 +1052,26 @@
       };
     } catch (err) {
       toast(err.message, true);
+    } finally {
+      btn.disabled = false;
     }
   }
 
   async function init() {
     const savedTheme = localStorage.getItem("ap_theme_ui") || "light";
     document.documentElement.setAttribute("data-theme", savedTheme);
+    updateThemeIcon();
     $("themeToggle").onclick = () => {
       const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
       document.documentElement.setAttribute("data-theme", next);
       localStorage.setItem("ap_theme_ui", next);
-      if (state.lastPred) AeroCharts.renderImpactChart($("impactChart"), state.lastPred.feature_impacts);
-      if (state.routesData) renderMap();
+      updateThemeIcon();
+      rerenderActiveCharts();
     };
+    window.addEventListener("scroll", () => {
+      const bar = document.querySelector(".topbar");
+      if (bar) bar.classList.toggle("scrolled", window.scrollY > 8);
+    }, { passive: true });
     $("mobileMenu").onclick = () => $("sidebar").classList.toggle("open");
     document.querySelectorAll(".nav-item").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.view)));
 
@@ -987,8 +1099,24 @@
 
     document.querySelectorAll("#modeToggle .seg").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
     document.querySelectorAll("#presetBar .pill").forEach((b) => b.addEventListener("click", () => applyPreset(b.dataset.preset)));
+    const bindPairGuard = (aSel, bSel, cb = null) => {
+      let prevA = aSel.value, prevB = bSel.value;
+      aSel.addEventListener("focus", () => { prevA = aSel.value; });
+      bSel.addEventListener("focus", () => { prevB = bSel.value; });
+      aSel.addEventListener("change", () => {
+        if (aSel.value === bSel.value) bSel.value = prevA !== aSel.value ? prevA : (state.meta.airports.find((x) => x !== aSel.value) || bSel.value);
+        prevA = aSel.value; prevB = bSel.value;
+        if (cb) cb();
+      });
+      bSel.addEventListener("change", () => {
+        if (bSel.value === aSel.value) aSel.value = prevB !== bSel.value ? prevB : (state.meta.airports.find((x) => x !== bSel.value) || aSel.value);
+        prevA = aSel.value; prevB = bSel.value;
+        if (cb) cb();
+      });
+    };
     $("swapBtn").onclick = () => { const o = $("fOrigin").value; $("fOrigin").value = $("fDest").value; $("fDest").value = o; updateRoutePlaceholders(); };
-    $("fOrigin").onchange = $("fDest").onchange = updateRoutePlaceholders;
+    bindPairGuard($("fOrigin"), $("fDest"), updateRoutePlaceholders);
+    bindPairGuard($("ovOrigin"), $("ovDest"));
     $("fModel").onchange = $("fCustomThresh").onchange = $("fThresh").oninput = updateThreshDisplay;
     $("lookupBtn").onclick = lookupFlight;
     $("predictForm").onsubmit = runPredict;
@@ -1023,13 +1151,15 @@
       a.download = `aeropulse_${state.lastPred.normalized.route}.json`; a.click();
     };
     $("favAddBtn").onclick = async () => {
-      const p = getPayloadFromForm();
-      const [_, mo] = p.date.split("-").map(Number);
-      await api("/api/favorites", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ origin: p.origin, dest: p.dest, fl_num: p.fl_num, crs_dep_time: p.crs_dep_time, crs_arr_time: p.crs_arr_time, month: mo || 7, day_of_week: 3 }) });
-      toast(`Saved DL ${p.fl_num} ${p.origin}→${p.dest} to watchlist`);
+      try {
+        const p = getPayloadFromForm();
+        const [, mo] = p.date.split("-").map(Number);
+        await api("/api/favorites", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ origin: p.origin, dest: p.dest, fl_num: p.fl_num, crs_dep_time: p.crs_dep_time, crs_arr_time: p.crs_arr_time, month: mo || 7, day_of_week: 3 }) });
+        toast(`Saved DL ${p.fl_num} ${p.origin}→${p.dest} to watchlist`);
+      } catch (err) { toast(err.message, true); }
     };
 
-    ["wiHour", "wiMonth", "wiDow", "wiDelay"].forEach((id) => ($(id).oninput = runWhatIf));
+    ["wiHour", "wiMonth", "wiDow", "wiDelay"].forEach((id) => ($(id).oninput = scheduleWhatIf));
     $("wiRefreshBtn").onclick = runWhatIf;
     $("addLegBtn").onclick = () => { state.legsCount = 3; renderLegInputs(); };
     $("removeLegBtn").onclick = () => { state.legsCount = 2; renderLegInputs(); };
@@ -1042,6 +1172,7 @@
     $("anResetBtn").onclick = () => { ["anOrigin", "anDest", "anMonth", "anQuarter", "anDow", "anStatus"].forEach((id) => ($(id).value = "")); loadAnalytics(); };
 
     $("exSearchBtn").onclick = () => { state.exPage = 1; loadExplorer(); };
+    [$("exQ"), $("exMinDelay")].forEach((inp) => inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); state.exPage = 1; loadExplorer(); } }));
     $("exPrev").onclick = () => { state.exPage--; loadExplorer(); };
     $("exNext").onclick = () => { state.exPage++; loadExplorer(); };
     $("exExportBtn").onclick = () => {
@@ -1061,7 +1192,7 @@
     dz.ondragover = (e) => { e.preventDefault(); dz.classList.add("drag"); };
     dz.ondragleave = () => dz.classList.remove("drag");
     dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove("drag"); if (e.dataTransfer.files[0]) runBatchUpload(e.dataTransfer.files[0]); };
-    $("batchFile").onchange = (e) => { if (e.target.files[0]) runBatchUpload(e.target.files[0]); };
+    $("batchFile").onchange = (e) => { if (e.target.files[0]) { runBatchUpload(e.target.files[0]); e.target.value = ""; } };
     $("batchSampleBtn").onclick = () => runBatchUpload(null, [
       { fl_num: 1399, month: 1, day_of_month: 1, day_of_week: 5, origin: "ATL", dest: "SEA", crs_dep_time: "18:40", crs_arr_time: "21:43", dep_delay: 0 },
       { fl_num: 345, month: 7, day_of_month: 20, day_of_week: 3, origin: "JFK", dest: "ATL", crs_dep_time: "14:00", crs_arr_time: "16:35", dep_delay: -10 },
@@ -1077,9 +1208,13 @@
     }));
     $("mlModelSelect").onchange = renderSelectedModel;
 
-    $("histQ").oninput = loadHistory;
+    $("histQ").oninput = () => { clearTimeout(state.histTimer); state.histTimer = setTimeout(loadHistory, 180); };
     $("histExportCsv").onclick = () => (location.href = "/api/history/export");
-    $("histClearBtn").onclick = async () => { await api("/api/history", { method: "DELETE" }); toast("History cleared"); loadHistory(); };
+    $("histClearBtn").onclick = async () => {
+      if (!confirm("Clear all saved prediction history?")) return;
+      try { await api("/api/history", { method: "DELETE" }); toast("History cleared"); loadHistory(); }
+      catch (err) { toast(err.message, true); }
+    };
 
     document.querySelectorAll("[data-jump]").forEach((b) => b.addEventListener("click", () => {
       switchView(b.dataset.jump);

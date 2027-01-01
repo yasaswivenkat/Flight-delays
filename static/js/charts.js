@@ -89,21 +89,22 @@ window.AeroCharts = (() => {
     const maxAbs = Math.max(2, ...items.map((d) => Math.abs(d.delta)));
     const w = 480, h = items.length * 32 + 18, mid = 278, barMax = 155;
     const svg = el("svg", { viewBox: `0 0 ${w} ${h}` }, container);
-    el("line", { x1: mid, y1: 6, x2: mid, y2: h - 10, stroke: "rgba(148,163,184,0.35)", "stroke-dasharray": "3 3" }, svg);
+    el("line", { x1: mid, y1: 6, x2: mid, y2: h - 10, stroke: cssVar("--border-strong", "#c5cdd8"), "stroke-dasharray": "3 3" }, svg);
     items.forEach((d, i) => {
       const y = i * 32 + 12;
       const bw = Math.max(2, (Math.abs(d.delta) / maxAbs) * barMax);
       const pos = d.delta >= 0;
-      const lbl = el("text", { x: 118, y: y + 14, "text-anchor": "end", fill: cssVar("--text", "#e2e8f0"), "font-size": "11" }, svg);
+      const lbl = el("text", { x: 118, y: y + 14, "text-anchor": "end", fill: cssVar("--text", "#1f2937"), "font-size": "11" }, svg);
       lbl.textContent = d.label;
       const rect = el("rect", {
         x: pos ? mid : mid - bw, y: y + 2, width: bw, height: 18, rx: 3,
-        fill: pos ? "#c2410c" : "#0f766e", opacity: 0.88,
+        fill: pos ? "#c2410c" : "#0f766e", opacity: 0.9,
+        class: `impact-bar ${pos ? "pos" : "neg"}`, style: `animation-delay:${i * 38}ms`,
       }, svg);
       const val = el("text", {
         x: pos ? mid + bw + 6 : mid - bw - 6, y: y + 14,
         "text-anchor": pos ? "start" : "end",
-        fill: pos ? "#9a3412" : "#065f46", "font-size": "10.5", "font-weight": "600",
+        fill: pos ? cssVar("--elev-tx", "#9a3412") : cssVar("--low-tx", "#065f46"), "font-size": "10.5", "font-weight": "600",
       }, svg);
       val.textContent = `${pos ? "+" : ""}${d.delta.toFixed(1)}pp`;
       bindTip(rect, `<strong>${d.label}</strong><br/>Impact: ${pos ? "+" : ""}${d.delta.toFixed(2)} pp<br/>Baseline prob: ${d.baseline_prob.toFixed(1)}%`);
@@ -125,25 +126,25 @@ window.AeroCharts = (() => {
     for (let g = 0; g <= 4; g++) {
       const v = yMin + (g / 4) * (yMax - yMin);
       const yy = yAt(v);
-      el("line", { x1: pad.l, y1: yy, x2: w - pad.r, y2: yy, stroke: "rgba(148,163,184,0.14)" }, svg);
-      const t = el("text", { x: pad.l - 6, y: yy + 3, "text-anchor": "end", fill: cssVar("--muted", "#8fa0b8"), "font-size": "10" }, svg);
+      el("line", { x1: pad.l, y1: yy, x2: w - pad.r, y2: yy, stroke: cssVar("--border", "#e1e5eb") }, svg);
+      const t = el("text", { x: pad.l - 6, y: yy + 3, "text-anchor": "end", fill: cssVar("--muted", "#5b6676"), "font-size": "10" }, svg);
       t.textContent = `${v.toFixed(0)}${opts.suffix || ""}`;
     }
 
     const pts = data.map((d, i) => `${xAt(i)},${yAt(Number(d[yKey]))}`).join(" ");
     const area = `M${xAt(0)},${yAt(yMin)} L${pts.split(" ").join(" L")} L${xAt(data.length - 1)},${yAt(yMin)} Z`;
-    const color = opts.color || "#0f4c81";
-    el("path", { d: area, fill: color, opacity: 0.10 }, svg);
-    el("polyline", { points: pts, fill: "none", stroke: color, "stroke-width": 2.2, "stroke-linejoin": "round" }, svg);
+    const color = opts.color || cssVar("--primary", "#0f4c81");
+    el("path", { d: area, fill: color, opacity: 0.11, class: "chart-area" }, svg);
+    el("polyline", { points: pts, fill: "none", stroke: color, "stroke-width": 2.3, "stroke-linejoin": "round", pathLength: "1", class: "chart-draw" }, svg);
 
     const step = Math.max(1, Math.ceil(data.length / 8));
     data.forEach((d, i) => {
       const cx = xAt(i), cy = yAt(Number(d[yKey]));
       const hi = opts.activeIndex === i;
-      const dot = el("circle", { cx, cy, r: hi ? 5.5 : 3, fill: hi ? "#b45309" : color, stroke: cssVar("--surface", "#fff"), "stroke-width": 1.4 }, svg);
+      const dot = el("circle", { cx, cy, r: hi ? 5.5 : 3.2, fill: hi ? "#d97706" : color, stroke: cssVar("--surface", "#fff"), "stroke-width": 1.4, class: "chart-dot" }, svg);
       bindTip(dot, opts.tip ? opts.tip(d) : `<strong>${d[xKey]}</strong><br/>${Number(d[yKey]).toFixed(1)}${opts.suffix || ""}`);
       if (i % step === 0 || i === data.length - 1) {
-        const lbl = el("text", { x: cx, y: h - 10, "text-anchor": "middle", fill: cssVar("--muted", "#8fa0b8"), "font-size": "10" }, svg);
+        const lbl = el("text", { x: cx, y: h - 10, "text-anchor": "middle", fill: cssVar("--muted", "#5b6676"), "font-size": "10" }, svg);
         lbl.textContent = d[xKey];
       }
     });
@@ -162,10 +163,10 @@ window.AeroCharts = (() => {
 
     for (let g = 0; g <= 4; g++) {
       const yy = pad.t + ih - (g / 4) * ih;
-      el("line", { x1: pad.l, y1: yy, x2: w - pad.r, y2: yy, stroke: cssVar("--border", "#e2e6ec") }, svg);
-      const t = el("text", { x: w - pad.r + 5, y: yy + 3, fill: "#b45309", "font-size": "9.5" }, svg);
+      el("line", { x1: pad.l, y1: yy, x2: w - pad.r, y2: yy, stroke: cssVar("--border", "#e1e5eb") }, svg);
+      const t = el("text", { x: w - pad.r + 5, y: yy + 3, fill: cssVar("--mod-tx", "#b45309"), "font-size": "9.5" }, svg);
       t.textContent = `${((g / 4) * maxRate).toFixed(0)}%`;
-      const tl = el("text", { x: pad.l - 5, y: yy + 3, "text-anchor": "end", fill: cssVar("--muted", "#5f6b7a"), "font-size": "9.5" }, svg);
+      const tl = el("text", { x: pad.l - 5, y: yy + 3, "text-anchor": "end", fill: cssVar("--muted", "#5b6676"), "font-size": "9.5" }, svg);
       tl.textContent = `${Math.round((g / 4) * maxVol)}`;
     }
 
@@ -173,16 +174,16 @@ window.AeroCharts = (() => {
     data.forEach((d, i) => {
       const cx = pad.l + (i + 0.5) * (iw / data.length);
       const bh = (d.total / maxVol) * ih;
-      const rect = el("rect", { x: cx - bw / 2, y: pad.t + ih - bh, width: bw, height: bh, rx: 2, fill: "rgba(15,76,129,0.28)" }, svg);
+      const rect = el("rect", { x: cx - bw / 2, y: pad.t + ih - bh, width: bw, height: bh, rx: 3, fill: cssVar("--primary", "#0f4c81"), opacity: 0.28, class: "chart-bar", style: `animation-delay:${i * 22}ms` }, svg);
       bindTip(rect, `<strong>${months[d.month]}</strong><br/>Flights: ${d.total}<br/>Delay Rate: ${d.delay_rate || 0}%<br/>Cancelled: ${d.cancelled || 0}`);
       const ry = pad.t + ih - ((d.delay_rate || 0) / maxRate) * ih;
       pts.push([cx, ry, d]);
-      const lbl = el("text", { x: cx, y: h - 10, "text-anchor": "middle", fill: cssVar("--muted", "#5f6b7a"), "font-size": "10" }, svg);
+      const lbl = el("text", { x: cx, y: h - 10, "text-anchor": "middle", fill: cssVar("--muted", "#5b6676"), "font-size": "10" }, svg);
       lbl.textContent = months[d.month];
     });
-    el("polyline", { points: pts.map((p) => `${p[0]},${p[1]}`).join(" "), fill: "none", stroke: "#b45309", "stroke-width": 2.2 }, svg);
+    el("polyline", { points: pts.map((p) => `${p[0]},${p[1]}`).join(" "), fill: "none", stroke: "#d97706", "stroke-width": 2.3, pathLength: "1", class: "chart-draw" }, svg);
     pts.forEach(([x, y, d]) => {
-      const c = el("circle", { cx: x, cy: y, r: 3.5, fill: "#b45309" }, svg);
+      const c = el("circle", { cx: x, cy: y, r: 3.6, fill: "#d97706", stroke: cssVar("--surface", "#fff"), "stroke-width": 1.2, class: "chart-dot" }, svg);
       bindTip(c, `<strong>${months[d.month]}</strong><br/>Delay Rate: ${d.delay_rate || 0}%<br/>Avg Arr Δ: ${d.avg_arr_delay ?? "—"}m`);
     });
   }
@@ -198,8 +199,8 @@ window.AeroCharts = (() => {
 
     for (let g = 0; g <= 4; g++) {
       const yy = pad.t + ih - (g / 4) * ih;
-      el("line", { x1: pad.l, y1: yy, x2: w - pad.r, y2: yy, stroke: "rgba(148,163,184,0.14)" }, svg);
-      const t = el("text", { x: pad.l - 6, y: yy + 3, "text-anchor": "end", fill: cssVar("--muted", "#8fa0b8"), "font-size": "9.5" }, svg);
+      el("line", { x1: pad.l, y1: yy, x2: w - pad.r, y2: yy, stroke: cssVar("--border", "#e1e5eb") }, svg);
+      const t = el("text", { x: pad.l - 6, y: yy + 3, "text-anchor": "end", fill: cssVar("--muted", "#5b6676"), "font-size": "9.5" }, svg);
       t.textContent = `${Math.round((g / 4) * maxV)}${opts.suffix || ""}`;
     }
 
@@ -207,10 +208,10 @@ window.AeroCharts = (() => {
       const cx = pad.l + (i + 0.5) * (iw / data.length);
       const v = Number(d[yKey]) || 0;
       const bh = Math.max(2, (v / maxV) * ih);
-      const fill = opts.colorFn ? opts.colorFn(d, i) : (opts.color || "#0f4c81");
-      const rect = el("rect", { x: cx - bw / 2, y: pad.t + ih - bh, width: bw, height: bh, rx: 4, fill }, svg);
+      const fill = opts.colorFn ? opts.colorFn(d, i) : (opts.color || cssVar("--primary", "#0f4c81"));
+      const rect = el("rect", { x: cx - bw / 2, y: pad.t + ih - bh, width: bw, height: bh, rx: 4, fill, class: "chart-bar", style: `animation-delay:${i * 22}ms` }, svg);
       bindTip(rect, opts.tip ? opts.tip(d) : `<strong>${d[xKey]}</strong><br/>${v}${opts.suffix || ""}`);
-      const lbl = el("text", { x: cx, y: h - 12, "text-anchor": "middle", fill: cssVar("--muted", "#8fa0b8"), "font-size": "9.5" }, svg);
+      const lbl = el("text", { x: cx, y: h - 12, "text-anchor": "middle", fill: cssVar("--muted", "#5b6676"), "font-size": "9.5" }, svg);
       lbl.textContent = d[xKey];
     });
   }
@@ -224,18 +225,19 @@ window.AeroCharts = (() => {
     const w = 520, h = 230, pad = { t: 24, r: 16, b: 30, l: 38 };
     const iw = w - pad.l - pad.r, ih = h - pad.t - pad.b;
     const svg = el("svg", { viewBox: `0 0 ${w} ${h}` }, container);
-    const l1 = el("text", { x: pad.l, y: 12, fill: "#0f4c81", "font-size": "10", "font-weight": "600" }, svg); l1.textContent = "Origin";
-    const l2 = el("text", { x: pad.l + 46, y: 12, fill: "#64748b", "font-size": "10", "font-weight": "600" }, svg); l2.textContent = "Destination";
+    const prim = cssVar("--primary", "#0f4c81");
+    const l1 = el("text", { x: pad.l, y: 12, fill: prim, "font-size": "10", "font-weight": "600" }, svg); l1.textContent = "Origin";
+    const l2 = el("text", { x: pad.l + 46, y: 12, fill: cssVar("--muted", "#64748b"), "font-size": "10", "font-weight": "600" }, svg); l2.textContent = "Destination";
 
     codes.forEach((c, i) => {
       const gx = pad.l + (i + 0.5) * (iw / codes.length);
       const ov = om[c]?.delay_rate || 0, dv = dm[c]?.delay_rate || 0;
       const oh = (ov / maxV) * ih, dh = (dv / maxV) * ih;
-      const r1 = el("rect", { x: gx - 20, y: pad.t + ih - oh, width: 18, height: oh, rx: 2, fill: "#0f4c81" }, svg);
-      const r2 = el("rect", { x: gx + 2, y: pad.t + ih - dh, width: 18, height: dh, rx: 2, fill: "#64748b" }, svg);
+      const r1 = el("rect", { x: gx - 20, y: pad.t + ih - oh, width: 18, height: oh, rx: 3, fill: prim, class: "chart-bar", style: `animation-delay:${i * 35}ms` }, svg);
+      const r2 = el("rect", { x: gx + 2, y: pad.t + ih - dh, width: 18, height: dh, rx: 3, fill: "#64748b", class: "chart-bar", style: `animation-delay:${i * 35 + 25}ms` }, svg);
       bindTip(r1, `<strong>${c} Origin</strong><br/>Delay: ${ov}%<br/>Flights: ${om[c]?.total || 0}`);
       bindTip(r2, `<strong>${c} Dest</strong><br/>Delay: ${dv}%<br/>Flights: ${dm[c]?.total || 0}`);
-      const t = el("text", { x: gx, y: h - 10, "text-anchor": "middle", fill: cssVar("--text", "#e2e8f0"), "font-size": "11", "font-weight": "600" }, svg);
+      const t = el("text", { x: gx, y: h - 10, "text-anchor": "middle", fill: cssVar("--text", "#1f2937"), "font-size": "11", "font-weight": "600" }, svg);
       t.textContent = c;
     });
   }
@@ -250,18 +252,18 @@ window.AeroCharts = (() => {
     const svg = el("svg", { viewBox: `0 0 ${ox + hours.length * cw + 10} ${oy + 7 * ch + 10}` }, container);
 
     hours.forEach((hr) => {
-      const t = el("text", { x: ox + hr * cw + cw / 2, y: 15, "text-anchor": "middle", fill: cssVar("--muted", "#8fa0b8"), "font-size": "9" }, svg);
+      const t = el("text", { x: ox + hr * cw + cw / 2, y: 15, "text-anchor": "middle", fill: cssVar("--muted", "#5b6676"), "font-size": "9" }, svg);
       t.textContent = `${String(hr).padStart(2, "0")}`;
     });
     for (let d = 1; d <= 7; d++) {
-      const lbl = el("text", { x: ox - 6, y: oy + (d - 1) * ch + 17, "text-anchor": "end", fill: cssVar("--text", "#e2e8f0"), "font-size": "10", "font-weight": "600" }, svg);
+      const lbl = el("text", { x: ox - 6, y: oy + (d - 1) * ch + 17, "text-anchor": "end", fill: cssVar("--text", "#1f2937"), "font-size": "10", "font-weight": "600" }, svg);
       lbl.textContent = dows[d];
       hours.forEach((hr) => {
         const c = map.get(`${d}-${hr}`);
         const rate = c?.delay_rate;
-        const alpha = rate !== undefined && rate !== null ? 0.14 + (rate / maxR) * 0.82 : 0.04;
-        const fill = rate !== undefined && rate !== null ? (rate > 25 ? `rgba(185,28,28,${alpha})` : rate > 14 ? `rgba(180,83,9,${alpha})` : `rgba(15,118,110,${alpha})`) : "rgba(148,163,184,0.08)";
-        const rect = el("rect", { x: ox + hr * cw + 1, y: oy + (d - 1) * ch + 1, width: cw - 2, height: ch - 2, rx: 4, fill }, svg);
+        const alpha = rate !== undefined && rate !== null ? 0.14 + (rate / maxR) * 0.82 : 0.05;
+        const fill = rate !== undefined && rate !== null ? (rate > 25 ? `rgba(185,28,28,${alpha})` : rate > 14 ? `rgba(180,83,9,${alpha})` : `rgba(15,118,110,${alpha})`) : "rgba(148,163,184,0.10)";
+        const rect = el("rect", { x: ox + hr * cw + 1, y: oy + (d - 1) * ch + 1, width: cw - 2, height: ch - 2, rx: 4, fill, class: "heat-cell", style: `animation-delay:${(d * 20 + hr * 8)}ms` }, svg);
         if (c) bindTip(rect, `<strong>${dows[d]} ${String(hr).padStart(2, "0")}:00</strong><br/>Delay Rate: ${rate ?? 0}%<br/>Flights: ${c.total}`);
       });
     }
@@ -274,14 +276,14 @@ window.AeroCharts = (() => {
     const n = labels.length, sz = 44, ox = 98, oy = 76;
     const svg = el("svg", { viewBox: `0 0 ${ox + n * sz + 12} ${oy + n * sz + 10}` }, container);
     labels.forEach((lbl, i) => {
-      const yt = el("text", { x: ox - 6, y: oy + i * sz + 26, "text-anchor": "end", fill: cssVar("--muted", "#8fa0b8"), "font-size": "9.5" }, svg);
+      const yt = el("text", { x: ox - 6, y: oy + i * sz + 26, "text-anchor": "end", fill: cssVar("--muted", "#5b6676"), "font-size": "9.5" }, svg);
       yt.textContent = lbl;
-      const xt = el("text", { x: ox + i * sz + 22, y: oy - 8, "text-anchor": "start", transform: `rotate(-38 ${ox + i * sz + 22} ${oy - 8})`, fill: cssVar("--muted", "#8fa0b8"), "font-size": "9.5" }, svg);
+      const xt = el("text", { x: ox + i * sz + 22, y: oy - 8, "text-anchor": "start", transform: `rotate(-38 ${ox + i * sz + 22} ${oy - 8})`, fill: cssVar("--muted", "#5b6676"), "font-size": "9.5" }, svg);
       xt.textContent = lbl;
       matrix[i].forEach((v, j) => {
         const fill = v >= 0 ? `rgba(15,76,129,${0.08 + Math.abs(v) * 0.80})` : `rgba(155,44,44,${0.08 + Math.abs(v) * 0.80})`;
-        const r = el("rect", { x: ox + j * sz + 1, y: oy + i * sz + 1, width: sz - 2, height: sz - 2, rx: 3, fill }, svg);
-        const t = el("text", { x: ox + j * sz + sz / 2, y: oy + i * sz + 25, "text-anchor": "middle", fill: Math.abs(v) > 0.45 ? "#ffffff" : cssVar("--text", "#1f2937"), "font-size": "9", "font-weight": "600" }, svg);
+        const r = el("rect", { x: ox + j * sz + 1, y: oy + i * sz + 1, width: sz - 2, height: sz - 2, rx: 3, fill, class: "heat-cell" }, svg);
+        const t = el("text", { x: ox + j * sz + sz / 2, y: oy + i * sz + 25, "text-anchor": "middle", fill: Math.abs(v) > 0.45 ? "#ffffff" : cssVar("--text", "#1f2937"), "font-size": "9", "font-weight": "600", style: "pointer-events:none" }, svg);
         t.textContent = v.toFixed(2);
         bindTip(r, `<strong>${lbl} × ${labels[j]}</strong><br/>Pearson r = ${v.toFixed(3)}`);
       });
@@ -298,24 +300,31 @@ window.AeroCharts = (() => {
 
     for (let g = 0; g <= 4; g++) {
       const f = g / 4;
-      el("line", { x1: pad.l, y1: yAt(f), x2: w - pad.r, y2: yAt(f), stroke: "rgba(148,163,184,0.14)" }, svg);
-      const t = el("text", { x: pad.l - 6, y: yAt(f) + 3, "text-anchor": "end", fill: cssVar("--muted", "#8fa0b8"), "font-size": "9.5" }, svg);
+      el("line", { x1: pad.l, y1: yAt(f), x2: w - pad.r, y2: yAt(f), stroke: cssVar("--border", "#e1e5eb") }, svg);
+      const t = el("text", { x: pad.l - 6, y: yAt(f) + 3, "text-anchor": "end", fill: cssVar("--muted", "#5b6676"), "font-size": "9.5" }, svg);
       t.textContent = f.toFixed(2);
-      const xt = el("text", { x: xAt(f), y: h - 10, "text-anchor": "middle", fill: cssVar("--muted", "#8fa0b8"), "font-size": "9.5" }, svg);
+      const xt = el("text", { x: xAt(f), y: h - 10, "text-anchor": "middle", fill: cssVar("--muted", "#5b6676"), "font-size": "9.5" }, svg);
       xt.textContent = f.toFixed(2);
     }
     if (opts.diagonal) {
-      el("line", { x1: xAt(0), y1: yAt(0), x2: xAt(1), y2: yAt(1), stroke: "rgba(148,163,184,0.35)", "stroke-dasharray": "4 4" }, svg);
+      el("line", { x1: xAt(0), y1: yAt(0), x2: xAt(1), y2: yAt(1), stroke: cssVar("--border-strong", "#c5cdd8"), "stroke-dasharray": "4 4" }, svg);
     }
     series.forEach((s, idx) => {
       const pts = s.points.map((p) => `${xAt(p.x)},${yAt(p.y)}`).join(" ");
-      el("polyline", { points: pts, fill: "none", stroke: s.color, "stroke-width": 2.3 }, svg);
+      el("polyline", { points: pts, fill: "none", stroke: s.color, "stroke-width": 2.3, pathLength: "1", class: "chart-draw", style: `animation-delay:${idx * 70}ms` }, svg);
+      const step = Math.max(1, Math.floor(s.points.length / 8));
+      s.points.forEach((p, pi) => {
+        if (pi % step === 0 || pi === s.points.length - 1) {
+          const hit = el("circle", { cx: xAt(p.x), cy: yAt(p.y), r: 4, fill: s.color, opacity: 0.01 }, svg);
+          bindTip(hit, `<strong>${s.label}</strong><br/>x: ${p.x.toFixed(3)} · y: ${p.y.toFixed(3)}`);
+        }
+      });
       const lx = pad.l + idx * 78;
       el("rect", { x: lx, y: 6, width: 10, height: 10, rx: 2, fill: s.color }, svg);
-      const lt = el("text", { x: lx + 13, y: 15, fill: cssVar("--text", "#e2e8f0"), "font-size": "9.5" }, svg);
+      const lt = el("text", { x: lx + 13, y: 15, fill: cssVar("--text", "#1f2937"), "font-size": "9.5", "font-weight": "600" }, svg);
       lt.textContent = s.label;
     });
-    const ax = el("text", { x: pad.l + iw / 2, y: h - 1, "text-anchor": "middle", fill: cssVar("--muted", "#8fa0b8"), "font-size": "9.5" }, svg);
+    const ax = el("text", { x: pad.l + iw / 2, y: h - 1, "text-anchor": "middle", fill: cssVar("--muted", "#5b6676"), "font-size": "9.5" }, svg);
     ax.textContent = opts.xLabel || "";
   }
 
@@ -349,7 +358,7 @@ window.AeroCharts = (() => {
       const color = metric === "flights" ? `rgba(15,76,129,${0.25 + ratio * 0.65})` : colorForRisk(ratio * 80);
       const path = el("path", {
         d: `M${a.x},${a.y} Q${cx},${cy} ${b.x},${b.y}`,
-        fill: "none", stroke: color, "stroke-width": 1.4 + ratio * 3.4, opacity: 0.74,
+        fill: "none", stroke: color, "stroke-width": 1.4 + ratio * 3.4, opacity: 0.74, class: "route-arc",
       }, svg);
       el("path", {
         d: `M${a.x},${a.y} Q${cx},${cy} ${b.x},${b.y}`,
