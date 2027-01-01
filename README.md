@@ -6,6 +6,8 @@ AeroPulse is an end-to-end machine learning web application that predicts flight
 
 This version replaces an earlier prototype whose live serving accuracy had dropped to 19.19% due to missing feature scaling in `flight.pkl`, time format mismatch (`CRS_ARR_TIME` floored to hours in training vs raw `HHMM` in serving), and reversed `HHMM` subtraction in `app.py`.
 
+Live Demo: https://flight-delays-gxqr.onrender.com/
+
 ## Key Features
 
 - Dual-mode delay prediction: Pre-Departure (schedule-only, zero leakage) and Post-Departure (minute-exact, midnight-safe departure delay using `>= 15` threshold).
@@ -58,6 +60,8 @@ Completed flights (`n=11,043`) are used for delay classification and regression.
 
 ### Classification Benchmarks
 
+ROC-AUC and PR-AUC are 5-fold stratified CV scores; Accuracy and F1 are holdout test scores.
+
 | Mode | Model | ROC-AUC | PR-AUC | Accuracy | F1 |
 |---|---|---:|---:|---:|---:|
 | Pre-Dep | HistGradientBoosting (selected) | 0.6976 | 0.2864 | 0.8004 | 0.3142 |
@@ -100,7 +104,7 @@ Note on limitations: the dataset covers 2016 Delta flights at five hubs without 
 +------------------+                                               v
 | SQLite Database  | <--------------------------------> +------------------------+
 | data/aeropulse.db|                                    |    Flask Backend       |
-| - flights        |                                    |    app.py (19 APIs)    |
+| - flights        |                                    |    app.py (REST API)   |
 | - history        |                                    |    /api/openapi.json   |
 | - favorites      |                                    +------------------------+
 +------------------+                                               |
@@ -118,7 +122,7 @@ Note on limitations: the dataset covers 2016 Delta flights at five hubs without 
 
 ```text
 Flight-delays/
-|-- app.py                        # Flask server, 19 REST endpoints, OpenAPI 3.0 spec
+|-- app.py                        # Flask server, 20 /api routes, OpenAPI 3.0 spec
 |-- ml_core.py                    # Time math, feature engineering, inference, simulations
 |-- train_models.py               # Trains 6 ML models, regressors, and disruption model
 |-- db.py                         # SQLite schema, flight seeding, analytics, history
@@ -154,6 +158,7 @@ Flight-delays/
 |-- Dockerfile                    # Container build configuration
 |-- .dockerignore                 # Files excluded from Docker builds
 |-- .gitignore                    # Local exclusions (.venv, .idea, DB, screenshots)
+|-- Project_Documentation.pdf     # Technical project documentation (8-page PDF)
 |-- LICENSE                       # MIT License
 `-- README.md                     # Project documentation
 ```
@@ -230,6 +235,8 @@ docker run -p 5000:5000 aeropulse
 ```
 
 ### 5. Render Deployment
+
+Live URL: https://flight-delays-gxqr.onrender.com/
 
 Configured through `render.yaml` and `Procfile`. Start command:
 
