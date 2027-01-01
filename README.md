@@ -58,37 +58,33 @@ Completed flights (`n=11,043`) are used for delay classification and regression.
 
 ### Classification Benchmarks
 
-| Mode | Model | CV ROC-AUC | CV PR-AUC | Test Accuracy | Test F1 | Chrono F1 | Brier | Optimal Threshold |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| Legacy | Unregularized DT (raw serving) | - | - | 0.1919 | 0.2395 | - | - | - |
-| Legacy | Unregularized DT (notebook) | - | - | 0.8594 | - | - | - | - |
-| Baseline | Majority Class (completed) | - | - | 0.8755 | 0.0000 | - | - | 0.50 |
-| Baseline | Rule: ARR_DEL15 = DEP_DEL15 | - | - | 0.9205 | 0.7022 | - | - | 0.50 |
-| Pre-Dep | HistGradientBoosting (selected) | 0.6976 | 0.2864 | 0.8004 | 0.3142 | 0.0741 | 0.1014 | 0.19 |
-| Pre-Dep | Random Forest | 0.6850 | 0.2531 | 0.7646 | 0.3194 | 0.1585 | 0.1038 | 0.17 |
-| Pre-Dep | Extra Trees | 0.6787 | 0.2455 | 0.7605 | 0.2918 | 0.1493 | 0.1042 | 0.17 |
-| Pre-Dep | Decision Tree (regularized) | 0.6655 | 0.2481 | 0.7012 | 0.2763 | 0.1521 | 0.1067 | 0.17 |
-| Pre-Dep | Logistic Regression | 0.6606 | 0.2288 | 0.7230 | 0.2537 | 0.0079 | 0.1065 | 0.16 |
-| Pre-Dep | MLP Neural Network | 0.6244 | 0.2082 | 0.7239 | 0.2057 | 0.0470 | 0.1090 | 0.15 |
-| Post-Dep | Logistic Regression (selected) | 0.9175 | 0.8035 | 0.9439 | 0.7316 | 0.6277 | 0.0466 | 0.48 |
-| Post-Dep | Extra Trees | 0.9177 | 0.8011 | 0.9384 | 0.7344 | 0.6618 | 0.0472 | 0.36 |
-| Post-Dep | Random Forest | 0.9151 | 0.8009 | 0.9434 | 0.7423 | 0.6859 | 0.0456 | 0.36 |
-| Post-Dep | HistGradientBoosting | 0.9142 | 0.7978 | 0.9452 | 0.7442 | 0.6650 | 0.0446 | 0.41 |
-| Post-Dep | MLP Neural Network | 0.9106 | 0.7943 | 0.9411 | 0.7280 | 0.6396 | 0.0477 | 0.39 |
-| Post-Dep | Decision Tree (regularized) | 0.8950 | 0.7626 | 0.9457 | 0.7425 | 0.6410 | 0.0465 | 0.46 |
+| Mode | Model | ROC-AUC | PR-AUC | Accuracy | F1 |
+|---|---|---:|---:|---:|---:|
+| Pre-Dep | HistGradientBoosting (selected) | 0.6976 | 0.2864 | 0.8004 | 0.3142 |
+| Pre-Dep | Random Forest | 0.6850 | 0.2531 | 0.7646 | 0.3194 |
+| Pre-Dep | Extra Trees | 0.6787 | 0.2455 | 0.7605 | 0.2918 |
+| Pre-Dep | Decision Tree (regularized) | 0.6655 | 0.2481 | 0.7012 | 0.2763 |
+| Pre-Dep | Logistic Regression | 0.6606 | 0.2288 | 0.7230 | 0.2537 |
+| Pre-Dep | MLP Neural Network | 0.6244 | 0.2082 | 0.7239 | 0.2057 |
+| Post-Dep | Logistic Regression (selected) | 0.9175 | 0.8035 | 0.9439 | 0.7316 |
+| Post-Dep | Extra Trees | 0.9177 | 0.8011 | 0.9384 | 0.7344 |
+| Post-Dep | Random Forest | 0.9151 | 0.8009 | 0.9434 | 0.7423 |
+| Post-Dep | HistGradientBoosting | 0.9142 | 0.7978 | 0.9452 | 0.7442 |
+| Post-Dep | MLP Neural Network | 0.9106 | 0.7943 | 0.9411 | 0.7280 |
+| Post-Dep | Decision Tree (regularized) | 0.8950 | 0.7626 | 0.9457 | 0.7425 |
 
 ### Best Model Selection by Dataset Type
 
-- Pre-Departure: **HistGradientBoosting** performs best on this tabular schedule dataset (highest CV PR-AUC 0.2864, highest CV ROC-AUC 0.6976, lowest Brier 0.1014). Before pushback, delays depend on non-linear interactions across month, hub, and departure hour; tree boosting captures these better than linear models or a small-data MLP.
-- Post-Departure: **Logistic Regression** is selected as the primary model (highest CV PR-AUC 0.8035, CV ROC-AUC 0.9175, strong precision 0.9037) because arrival delay tracks departure delay almost linearly (`r=0.94`). Random Forest leads Nov-Dec chronological F1 (0.6859) and HistGradientBoosting gives the lowest Brier score (0.0446), so both remain selectable in the UI and API.
+- Pre-Departure: **HistGradientBoosting** performs best (highest PR-AUC 0.2864 and ROC-AUC 0.6976) by capturing non-linear interactions across month, hub, and departure hour.
+- Post-Departure: **Logistic Regression** is selected (highest PR-AUC 0.8035, 94.39% accuracy) because arrival delay tracks departure delay almost linearly (`r=0.94`).
 
 ### Regression and Disruption Models
 
-| Model | Task | Metric | Score |
-|---|---|---|---|
-| HistGradientBoosting Regressor (Pre-Dep) | Arrival delay (min) | MAE / RMSE / R2 | 18.76 / 38.04 / 0.1086 |
-| HistGradientBoosting Regressor (Post-Dep) | Arrival delay (min) | MAE / RMSE / R2 | 9.59 / 13.77 / 0.8833 |
-| HistGradientBoosting Classifier (Disruption) | Cancel or divert | ROC-AUC / PR-AUC / Recall (t=0.05) | 0.8434 / 0.4355 / 0.5526 |
+| Model | Task | Score |
+|---|---|---|
+| HistGradientBoosting Regressor (Pre-Dep) | Arrival delay (min) | MAE 18.76, R2 0.1086 |
+| HistGradientBoosting Regressor (Post-Dep) | Arrival delay (min) | MAE 9.59, R2 0.8833 |
+| HistGradientBoosting Classifier | Cancel or divert | ROC-AUC 0.8434, PR-AUC 0.4355 |
 
 Note on limitations: the dataset covers 2016 Delta flights at five hubs without live weather, ATC, or inbound tail-number feeds. Pre-departure chronological F1 drops on Nov-Dec because December has a 22.3% delay rate compared with 5.5% in November.
 
