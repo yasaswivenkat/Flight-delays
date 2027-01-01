@@ -41,11 +41,15 @@ body { overflow-x: hidden; }
 .bg-mesh {
   position: fixed; inset: 0; pointer-events: none; z-index: 0;
   background:
-    radial-gradient(900px 520px at 12% -6%, rgba(56, 189, 248, 0.13), transparent 62%),
-    radial-gradient(760px 520px at 90% 8%, rgba(99, 102, 241, 0.14), transparent 60%),
-    radial-gradient(700px 500px at 55% 100%, rgba(16, 185, 129, 0.08), transparent 65%),
-    radial-gradient(rgba(148, 163, 184, 0.07) 1px, transparent 1px);
-  background-size: auto, auto, auto, 26px 26px;
+    linear-gradient(180deg, rgba(5, 10, 20, 0.56) 0%, rgba(5, 10, 20, 0.72) 100%),
+    radial-gradient(900px 520px at 12% -6%, rgba(56, 189, 248, 0.12), transparent 62%),
+    radial-gradient(760px 520px at 90% 8%, rgba(99, 102, 241, 0.10), transparent 60%),
+    url("/static/flight-bg.jpg") center / cover no-repeat;
+}
+[data-theme="light"] .bg-mesh {
+  background:
+    linear-gradient(180deg, rgba(241, 245, 249, 0.86) 0%, rgba(241, 245, 249, 0.92) 100%),
+    url("/static/flight-bg.jpg") center / cover no-repeat;
 }
 
 .app-shell { position: relative; z-index: 1; display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
