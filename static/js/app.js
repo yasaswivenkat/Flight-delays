@@ -67,11 +67,64 @@
     setTimeout(() => el.remove(), 3400);
   }
 
+  let inflight = 0;
+  function setLoader(active) {
+    const el = $("topLoader");
+    if (!el) return;
+    if (active) {
+      el.classList.remove("done");
+      el.classList.add("active");
+    } else {
+      el.classList.remove("active");
+      el.classList.add("done");
+      setTimeout(() => { if (!inflight) el.classList.remove("done"); }, 260);
+    }
+  }
+
   async function api(url, opts = {}) {
-    const res = await fetch(url, opts);
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-    return data;
+    inflight += 1;
+    setLoader(true);
+    try {
+      const res = await fetch(url, opts);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      return data;
+    } finally {
+      inflight = Math.max(0, inflight - 1);
+      if (!inflight) setLoader(false);
+    }
+  }
+
+  const PLANE_SVG = `<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5Z"/></svg>`;
+
+  const HUB_ZONES = [
+    ["ATL", "ET", "America/New_York"],
+    ["DTW", "ET", "America/Detroit"],
+    ["JFK", "ET", "America/New_York"],
+    ["MSP", "CT", "America/Chicago"],
+    ["SEA", "PT", "America/Los_Angeles"],
+  ];
+
+  function renderHubClocks() {
+    const wrap = $("hubClockStrip");
+    if (!wrap) return;
+    const now = new Date();
+    wrap.innerHTML = HUB_ZONES.map(([code, tzLbl, tz]) => {
+      const t = new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false }).format(now);
+      return `<div class="hub-clock"><strong>${code}</strong><span class="clk">${t}</span><span class="tz">${tzLbl}</span></div>`;
+    }).join("");
+  }
+
+  function animateValue(node, target, fmt) {
+    const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) { node.textContent = fmt(target); return; }
+    const t0 = performance.now(), dur = 580;
+    const tick = (now) => {
+      const k = Math.min(1, (now - t0) / dur);
+      node.textContent = fmt(target * (1 - Math.pow(1 - k, 3)));
+      if (k < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
   }
 
   const fmtTime = (val) => {
@@ -851,12 +904,14 @@
 
   async function loadOverview() {
     const ov = await api("/api/overview");
-    $("ovProofKpis").innerHTML = [
-      ["Post-Dep Accuracy", `${(ov.best_post.test.accuracy * 100).toFixed(1)}%`, `CV ROC-AUC ${ov.best_post.cv.roc_auc.toFixed(3)}`],
-      ["ROC-AUC / PR-AUC", `${ov.best_post.cv.roc_auc.toFixed(3)} / ${ov.best_post.cv.pr_auc.toFixed(3)}`, "5-fold CV (Post-Dep)"],
-      ["Disruption ROC-AUC", `${ov.disruption.roc_auc.toFixed(3)}`, `PR-AUC ${ov.disruption.pr_auc.toFixed(3)}`],
-      ["Verified Dataset", ov.dataset.total_rows.toLocaleString(), `5 US hubs · 20 routes`],
-    ].map(([l, v, s]) => `<div class="kpi-card"><span class="kpi-lbl">${l}</span><strong>${v}</strong><small>${s}</small></div>`).join("");
+    const proof = [
+      ["Post-Dep Accuracy", ov.best_post.test.accuracy * 100, (v) => `${v.toFixed(1)}%`, `CV ROC-AUC ${ov.best_post.cv.roc_auc.toFixed(3)}`],
+      ["Post-Dep ROC-AUC", ov.best_post.cv.roc_auc, (v) => v.toFixed(3), `PR-AUC ${ov.best_post.cv.pr_auc.toFixed(3)}`],
+      ["Disruption ROC-AUC", ov.disruption.roc_auc, (v) => v.toFixed(3), `PR-AUC ${ov.disruption.pr_auc.toFixed(3)}`],
+      ["Verified Dataset", ov.dataset.total_rows, (v) => Math.round(v).toLocaleString(), `5 US hubs · 20 routes`],
+    ];
+    $("ovProofKpis").innerHTML = proof.map(([l, , , s], i) => `<div class="kpi-card"><span class="kpi-lbl">${l}</span><strong data-kpi="${i}">0</strong><small>${s}</small></div>`).join("");
+    proof.forEach(([, val, fmt], i) => animateValue($("ovProofKpis").querySelector(`[data-kpi="${i}"]`), val, fmt));
 
     const snap = [
       ...ov.most_reliable_routes.map((r) => `<div class="snap-row"><span><strong>${r.origin} → ${r.dest}</strong> <span class="muted small">${r.distance} mi</span></span><span class="tier-badge tier-LOW">${r.delay_rate}% delay</span></div>`),
@@ -877,7 +932,7 @@
       $("ovBoard").innerHTML = `
         <div class="bp-route">
           <div class="bp-code"><strong>${n.origin}</strong><small>${state.meta.airport_meta[n.origin].city}</small></div>
-          <div class="bp-line"><span>${r.delay_prob}% risk · ${r.verdict}</span><div class="bp-track"><span></span>✈<span></span></div><small>${r.risk_tier}</small></div>
+          <div class="bp-line"><span>${r.delay_prob}% risk · ${r.verdict}</span><div class="bp-track"><i class="bp-plane" aria-hidden="true">${PLANE_SVG}</i></div><small>${r.risk_tier}</small></div>
           <div class="bp-code right"><strong>${n.dest}</strong><small>${state.meta.airport_meta[n.dest].city}</small></div>
         </div>
         <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
@@ -1044,6 +1099,8 @@
 
     updateRoutePlaceholders();
     updateThreshDisplay();
+    renderHubClocks();
+    setInterval(renderHubClocks, 30000);
     await loadOverview();
     if (loadQueryShare()) {
       switchView("predict");

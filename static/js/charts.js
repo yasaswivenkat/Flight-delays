@@ -41,29 +41,42 @@ window.AeroCharts = (() => {
     getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
 
   function renderGauge(container, pct, label = "Delay Risk") {
+    if (container._raf) cancelAnimationFrame(container._raf);
     container.innerHTML = "";
     const p = Math.max(0, Math.min(100, Number(pct) || 0));
     const r = 68, cx = 92, cy = 92, circ = 2 * Math.PI * r;
     const arc = circ * 0.75;
     const offset = arc * (1 - p / 100);
     const stroke = colorForRisk(p);
+    const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const svg = el("svg", { viewBox: "0 0 184 166" }, container);
     el("circle", {
-      cx, cy, r, fill: "none", stroke: cssVar("--border", "#e2e6ec"), "stroke-width": 12,
+      cx, cy, r, fill: "none", stroke: cssVar("--border", "#e1e5eb"), "stroke-width": 12,
       "stroke-linecap": "round", "stroke-dasharray": `${arc} ${circ}`,
       transform: `rotate(135 ${cx} ${cy})`,
     }, svg);
-    el("circle", {
+    const prog = el("circle", {
       cx, cy, r, fill: "none", stroke, "stroke-width": 12,
       "stroke-linecap": "round", "stroke-dasharray": `${arc} ${circ}`,
-      "stroke-dashoffset": offset,
+      "stroke-dashoffset": reduced ? offset : arc,
       transform: `rotate(135 ${cx} ${cy})`,
-      style: "transition: stroke-dashoffset 450ms ease, stroke 250ms ease;",
+      style: "transition: stroke-dashoffset 680ms cubic-bezier(0.22, 1, 0.36, 1), stroke 250ms ease;",
     }, svg);
-    const txt = el("text", { x: cx, y: cy - 2, "text-anchor": "middle", fill: cssVar("--text-strong", "#111827"), "font-size": "28", "font-weight": "700" }, svg);
-    txt.textContent = `${p.toFixed(1)}%`;
-    const sub = el("text", { x: cx, y: cy + 19, "text-anchor": "middle", fill: cssVar("--muted", "#5f6b7a"), "font-size": "10", "font-weight": "600" }, svg);
+    const txt = el("text", { x: cx, y: cy - 2, "text-anchor": "middle", fill: cssVar("--text-strong", "#0f172a"), "font-size": "28", "font-weight": "700" }, svg);
+    txt.textContent = reduced ? `${p.toFixed(1)}%` : "0.0%";
+    const sub = el("text", { x: cx, y: cy + 19, "text-anchor": "middle", fill: cssVar("--muted", "#5b6676"), "font-size": "10", "font-weight": "600" }, svg);
     sub.textContent = label.toUpperCase();
+    if (!reduced) {
+      requestAnimationFrame(() => prog.setAttribute("stroke-dashoffset", offset));
+      const t0 = performance.now(), dur = 640;
+      const tick = (now) => {
+        const k = Math.min(1, (now - t0) / dur);
+        const eased = 1 - Math.pow(1 - k, 3);
+        txt.textContent = `${(p * eased).toFixed(1)}%`;
+        if (k < 1) container._raf = requestAnimationFrame(tick);
+      };
+      container._raf = requestAnimationFrame(tick);
+    }
   }
 
   function renderImpactChart(container, impacts) {
@@ -336,15 +349,24 @@ window.AeroCharts = (() => {
       const color = metric === "flights" ? `rgba(15,76,129,${0.25 + ratio * 0.65})` : colorForRisk(ratio * 80);
       const path = el("path", {
         d: `M${a.x},${a.y} Q${cx},${cy} ${b.x},${b.y}`,
-        fill: "none", stroke: color, "stroke-width": 1.4 + ratio * 3.4, opacity: 0.78,
+        fill: "none", stroke: color, "stroke-width": 1.4 + ratio * 3.4, opacity: 0.74,
+      }, svg);
+      el("path", {
+        d: `M${a.x},${a.y} Q${cx},${cy} ${b.x},${b.y}`,
+        fill: "none", stroke: "#ffffff", "stroke-width": 1.1, opacity: 0.42,
+        "stroke-dasharray": "4 16", class: "route-arc-flow", style: "pointer-events:none",
       }, svg);
       path.addEventListener("click", () => onSelectRoute(r));
       bindTip(path, `<strong>${r.origin} → ${r.dest}</strong><br/>Flights: ${r.flights}<br/>Delay Rate: ${r.delay_rate}%<br/>Cancel Rate: ${r.cancel_rate}%<br/>Avg Arr Δ: ${r.avg_arr_delay}m`);
     });
 
-    airports.forEach((ap) => {
+    airports.forEach((ap, idx) => {
       const p = proj(ap.lat, ap.lon);
       const g = el("g", {}, svg);
+      el("circle", {
+        cx: p.x, cy: p.y, r: 18, fill: "none", stroke: cssVar("--primary", "#0f4c81"),
+        "stroke-width": 1.8, class: "hub-pulse", style: `animation-delay:${(idx * 0.55).toFixed(2)}s`,
+      }, g);
       el("circle", { cx: p.x, cy: p.y, r: 20, fill: cssVar("--primary", "#0f4c81"), opacity: 0.12 }, g);
       const c = el("circle", { cx: p.x, cy: p.y, r: 12, fill: cssVar("--primary", "#0f4c81"), stroke: cssVar("--surface", "#fff"), "stroke-width": 2 }, g);
       const lbl = el("text", { x: p.x, y: p.y + 3.5, "text-anchor": "middle", fill: "#ffffff", "font-size": "8.5", "font-weight": "700" }, g);
