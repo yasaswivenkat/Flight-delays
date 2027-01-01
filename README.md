@@ -117,69 +117,125 @@ Note on limitations: the dataset covers 2016 Delta flights at five hubs without 
 ## Project Structure
 
 ```text
-Flight delays/
-  app.py                     Flask server, REST API routes, OpenAPI spec, security headers
-  ml_core.py                 Time math, feature engineering, inference, explanations, simulations
-  train_models.py            Training, cross-validation, chronological evaluation, artifact export
-  db.py                      SQLite schema, flight seeding, analytics, history, favorites
-  flightdata.csv             Original 2016 Delta Air Lines dataset
-  flight.pkl                 Updated post-departure sklearn Pipeline (backward compatibility)
-  models/
-    bundle.joblib            Trained pre, post, regression, and disruption pipelines
-    metrics.json             Saved CV, holdout, chronological, curve, and slice metrics
-  templates/
-    index.html               12-view web interface
-  static/
-    css/app.css              Dark/light theme styling, responsive grid, print layout
-    js/charts.js             Offline SVG charts and interactive US hub map
-    js/app.js                Frontend state, API client, command palette, exports
-  tests/
-    test_app.py              Automated pytest suite
-  requirements.txt           Pinned Python dependencies
-  Procfile                   Gunicorn process config for Render
-  render.yaml                Render deployment blueprint
-  Dockerfile                 Container build config
-  .dockerignore              Docker build exclusions
-  .gitignore                 Git exclusions (.venv, .idea, SQLite runtime DB, caches)
-  .github/workflows/ci.yml   GitHub Actions test workflow
-  LICENSE                    MIT License
-  README.md                  Project documentation
+Flight-delays/
+|-- app.py                        # Flask server, 19 REST endpoints, OpenAPI 3.0 spec
+|-- ml_core.py                    # Time math, feature engineering, inference, simulations
+|-- train_models.py               # Trains 6 ML models, regressors, and disruption model
+|-- db.py                         # SQLite schema, flight seeding, analytics, history
+|-- flightdata.csv                # Source dataset (11,231 flights, 2016, DL)
+|-- flight.pkl                    # Saved post-departure pipeline (backward compatibility)
+|-- flight delay analysis.ipynb   # Executed notebook (audit, EDA, 6-model benchmarks)
+|
+|-- models/                       # Trained model artifacts and metrics
+|   |-- bundle.joblib             # All pre, post, regression, and disruption pipelines
+|   `-- metrics.json              # Evaluation scores, curves, and slice metrics
+|
+|-- templates/
+|   `-- index.html                # 12-view responsive web interface
+|
+|-- static/
+|   |-- flight-bg.jpg             # Clean twilight aviation background image
+|   |-- css/
+|   |   `-- app.css               # Dark/light theme styles, layout, print styles
+|   `-- js/
+|       |-- charts.js             # Inline SVG charts and US hub network map
+|       `-- app.js                # State, API client, Ctrl+K palette, CSV exports
+|
+|-- tests/
+|   `-- test_app.py               # Automated pytest suite (8 tests)
+|
+|-- .github/
+|   `-- workflows/
+|       `-- ci.yml                # GitHub Actions CI (train + pytest)
+|
+|-- requirements.txt              # Pinned Python dependencies
+|-- Procfile                      # Gunicorn start command for Render
+|-- render.yaml                   # Render deployment blueprint
+|-- Dockerfile                    # Container build configuration
+|-- .dockerignore                 # Files excluded from Docker builds
+|-- .gitignore                    # Local exclusions (.venv, .idea, DB, screenshots)
+|-- LICENSE                       # MIT License
+`-- README.md                     # Project documentation
 ```
 
 ## Quickstart and Installation
 
-### Local Setup (Windows PowerShell)
+### 1. First-Time Setup (New Download)
+
+Run these steps once after downloading or cloning the repository.
+
+**Windows (PowerShell):**
 
 ```powershell
+git clone https://github.com/yasaswivenkat/Flight-delays.git
+cd Flight-delays
 python -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
-.venv\Scripts\python train_models.py
-.venv\Scripts\pytest -v
 .venv\Scripts\python app.py
 ```
 
-Open `http://127.0.0.1:5000` in your browser.
-
-### Local Setup (macOS / Linux)
+**macOS / Linux:**
 
 ```bash
+git clone https://github.com/yasaswivenkat/Flight-delays.git
+cd Flight-delays
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-.venv/bin/python train_models.py
-.venv/bin/pytest -v
 .venv/bin/python app.py
 ```
 
-### Docker
+Open `http://127.0.0.1:5000` in your browser. Pre-trained models (`models/bundle.joblib`) are already included, and SQLite (`data/aeropulse.db`) seeds automatically on first launch.
+
+### 2. Running Again (Already Set Up)
+
+If you already completed setup once, you only need one command from the project folder:
+
+**Windows (PowerShell):**
+
+```powershell
+.venv\Scripts\python app.py
+```
+
+**macOS / Linux:**
+
+```bash
+.venv/bin/python app.py
+```
+
+### 3. Optional Maintenance Commands
+
+Run these only when you pull dependency changes, modify `train_models.py`, or want to run automated checks.
+
+**Windows (PowerShell):**
+
+```powershell
+.venv\Scripts\pip install -r requirements.txt   # Only if requirements.txt changed
+.venv\Scripts\python train_models.py            # Only to retrain all models
+.venv\Scripts\pytest -v                         # Run automated test suite
+```
+
+**macOS / Linux:**
+
+```bash
+.venv/bin/pip install -r requirements.txt       # Only if requirements.txt changed
+.venv/bin/python train_models.py                # Only to retrain all models
+.venv/bin/pytest -v                             # Run automated test suite
+```
+
+### 4. Docker
 
 ```bash
 docker build -t aeropulse .
 docker run -p 5000:5000 aeropulse
 ```
 
-### Render Deployment
+### 5. Render Deployment
 
-Deploy directly using `render.yaml` or `Procfile`, which runs `gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120`.
+Configured through `render.yaml` and `Procfile`. Start command:
+
+```bash
+gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120
+```
 
 ### Main API Endpoints
 
