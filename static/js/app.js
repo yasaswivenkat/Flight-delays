@@ -398,7 +398,7 @@
         ["Expected Arr Δ", `${data.current_expected_delay >= 0 ? "+" : ""}${data.current_expected_delay}m`, "Active slider state"],
       ].map(([l, v, s]) => `<div class="kpi-card"><span class="kpi-lbl">${l}</span><strong>${v}</strong><small>${s}</small></div>`).join("");
       AeroCharts.renderLineChart($("wiHourChart"), data.by_hour, "label", "prob", { suffix: "%", activeIndex: hour, height: 260, yMin: 0 });
-      AeroCharts.renderLineChart($("wiDelayChart"), data.by_dep_delay, "dep_delay", "prob", { suffix: "%", color: "#f97316", height: 260, yMin: 0, yMax: 100, tip: (d) => `<strong>Dep Δ ${d.dep_delay}m</strong><br/>Delay Prob: ${d.prob}%<br/>Exp Arr Δ: ${d.expected_arr_delay}m` });
+      AeroCharts.renderLineChart($("wiDelayChart"), data.by_dep_delay, "dep_delay", "prob", { suffix: "%", color: "#c2410c", height: 260, yMin: 0, yMax: 100, tip: (d) => `<strong>Dep Δ ${d.dep_delay}m</strong><br/>Delay Prob: ${d.prob}%<br/>Exp Arr Δ: ${d.expected_arr_delay}m` });
       AeroCharts.renderBarChart($("wiMonthChart"), data.by_month, "label", "prob", { suffix: "%", colorFn: (d) => AeroCharts.colorForRisk(d.prob) });
       AeroCharts.renderBarChart($("wiDowChart"), data.by_dow, "label", "prob", { suffix: "%", colorFn: (d) => AeroCharts.colorForRisk(d.prob) });
     } catch (err) {
@@ -557,9 +557,9 @@
       ["Avg Dep Delay", `${k.avg_dep_delay ?? 0}m`, "Completed flights"],
     ].map(([l, v, s]) => `<div class="kpi-card"><span class="kpi-lbl">${l}</span><strong>${v}</strong><small>${s}</small></div>`).join("");
     AeroCharts.renderComboChart($("anMonthlyChart"), d.monthly);
-    AeroCharts.renderBarChart($("anHistChart"), d.histogram, "label", "count", { colorFn: (x) => x.delayed ? "#ef4444" : "#10b981", height: 250 });
+    AeroCharts.renderBarChart($("anHistChart"), d.histogram, "label", "count", { colorFn: (x) => x.delayed ? "#b91c1c" : "#0f766e", height: 250 });
     AeroCharts.renderGroupedAirports($("anAirportChart"), d.by_origin, d.by_dest);
-    AeroCharts.renderLineChart($("anPropChart"), d.dep_vs_arr, "bucket", "arr_delay_rate", { suffix: "%", color: "#f97316", yMin: 0, yMax: 100, tip: (x) => `<strong>Dep Δ ${x.bucket}..${x.bucket + 9}m</strong><br/>Arr ≥15m: ${x.arr_delay_rate}%<br/>Avg Arr Δ: ${x.avg_arr_delay}m<br/>n=${x.n}` });
+    AeroCharts.renderLineChart($("anPropChart"), d.dep_vs_arr, "bucket", "arr_delay_rate", { suffix: "%", color: "#c2410c", yMin: 0, yMax: 100, tip: (x) => `<strong>Dep Δ ${x.bucket}..${x.bucket + 9}m</strong><br/>Arr ≥15m: ${x.arr_delay_rate}%<br/>Avg Arr Δ: ${x.avg_arr_delay}m<br/>n=${x.n}` });
     AeroCharts.renderHeatmap($("anHeatmap"), d.heatmap);
     AeroCharts.renderCorrMatrix($("anCorr"), d.correlation);
   }
@@ -665,7 +665,7 @@
       ...models.map((x) => `<tr><td><strong>${x.name}${x.key === modeObj.best_model ? " ★" : ""}</strong></td><td>${x.cv.roc_auc.toFixed(3)}</td><td>${x.cv.pr_auc.toFixed(3)}</td><td>${x.cv.f1.toFixed(3)}</td><td>${(x.test.accuracy * 100).toFixed(2)}%</td><td>${(x.test.precision * 100).toFixed(1)}%</td><td>${(x.test.recall * 100).toFixed(1)}%</td><td><strong>${x.test.f1.toFixed(3)}</strong></td><td>${x.chronological.f1.toFixed(3)}</td><td>${x.test.brier.toFixed(3)}</td><td>${x.optimal_threshold.toFixed(2)}</td></tr>`),
     ];
     $("mlTableBody").innerHTML = rows.join("");
-    const palette = ["#38bdf8", "#10b981", "#f59e0b", "#a78bfa", "#f43f5e", "#22d3ee"];
+    const palette = ["#0f4c81", "#0f766e", "#b45309", "#5b4b8a", "#9b2c2c", "#2c7a7b"];
     AeroCharts.renderMultiCurve($("rocChart"), models.map((x, i) => ({ label: x.key.toUpperCase(), color: palette[i % palette.length], points: x.roc_curve })), { diagonal: true, xLabel: "False Positive Rate" });
     AeroCharts.renderMultiCurve($("prChart"), models.map((x, i) => ({ label: x.key.toUpperCase(), color: palette[i % palette.length], points: x.pr_curve })), { xLabel: "Recall" });
     const selNote = $("mlSelectionNote");
@@ -689,11 +689,11 @@
     $("cmBox").innerHTML = `
       <div class="cm-grid">
         <div></div><div class="cm-hdr">Pred On-Time</div><div class="cm-hdr">Pred Delayed</div>
-        <div class="cm-hdr">Actual On-Time</div><div class="cm-cell" style="background:rgba(16,185,129,0.22)">TN ${tn}</div><div class="cm-cell" style="background:rgba(245,158,11,0.18)">FP ${fp}</div>
-        <div class="cm-hdr">Actual Delayed</div><div class="cm-cell" style="background:rgba(239,68,68,0.18)">FN ${fn}</div><div class="cm-cell" style="background:rgba(56,189,248,0.24)">TP ${tp}</div>
+        <div class="cm-hdr">Actual On-Time</div><div class="cm-cell" style="background:var(--low-bg);color:var(--low-tx)">TN ${tn}</div><div class="cm-cell" style="background:var(--mod-bg);color:var(--mod-tx)">FP ${fp}</div>
+        <div class="cm-hdr">Actual Delayed</div><div class="cm-cell" style="background:var(--high-bg);color:var(--high-tx)">FN ${fn}</div><div class="cm-cell" style="background:var(--primary-soft);color:var(--primary)">TP ${tp}</div>
       </div>
     `;
-    AeroCharts.renderMultiCurve($("calChart"), [{ label: x.key.toUpperCase(), color: "#38bdf8", points: x.calibration.map((c) => ({ x: c.pred, y: c.actual })) }], { diagonal: true, xLabel: "Mean Predicted Prob" });
+    AeroCharts.renderMultiCurve($("calChart"), [{ label: x.key.toUpperCase(), color: "#0f4c81", points: x.calibration.map((c) => ({ x: c.pred, y: c.actual })) }], { diagonal: true, xLabel: "Mean Predicted Prob" });
     AeroCharts.renderBarChart($("impChart"), x.importances.slice(0, 8).map((d) => ({ name: d.feature.replace("cat__", "").slice(0, 10), val: +(d.importance * 100).toFixed(1), full: d.feature })), "name", "val", { suffix: "%", tip: (d) => `<strong>${d.full}</strong><br/>${d.val}%` });
     const sliceRows = [...x.slices.by_origin, ...x.slices.by_season];
     $("sliceBox").innerHTML = `<div class="table-wrap"><table><thead><tr><th>Slice</th><th>N</th><th>Delay %</th><th>Acc</th><th>Rec</th><th>F1</th></tr></thead><tbody>${sliceRows.map((s) => `<tr><td>${s.slice}</td><td>${s.n}</td><td>${s.delay_rate}%</td><td>${(s.accuracy * 100).toFixed(1)}%</td><td>${(s.recall * 100).toFixed(1)}%</td><td>${s.f1.toFixed(3)}</td></tr>`).join("")}</tbody></table></div>`;
@@ -896,12 +896,12 @@
   }
 
   async function init() {
-    const savedTheme = localStorage.getItem("ap_theme") || "dark";
+    const savedTheme = localStorage.getItem("ap_theme_ui") || "light";
     document.documentElement.setAttribute("data-theme", savedTheme);
     $("themeToggle").onclick = () => {
       const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
       document.documentElement.setAttribute("data-theme", next);
-      localStorage.setItem("ap_theme", next);
+      localStorage.setItem("ap_theme_ui", next);
       if (state.lastPred) AeroCharts.renderImpactChart($("impactChart"), state.lastPred.feature_impacts);
       if (state.routesData) renderMap();
     };

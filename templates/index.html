@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -14,9 +14,8 @@
       <div class="brand">
         <div class="brand-logo">
           <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
-            <rect width="32" height="32" rx="9" fill="url(#logoGrad)"/>
+            <rect width="32" height="32" rx="7" fill="#0f4c81"/>
             <path d="M7 18.5L25 11L19.5 24L16 18.5L7 18.5Z" fill="#fff"/>
-            <defs><linearGradient id="logoGrad" x1="0" y1="0" x2="32" y2="32"><stop stop-color="#0ea5e9"/><stop offset="1" stop-color="#6366f1"/></linearGradient></defs>
           </svg>
         </div>
         <div>
@@ -32,22 +31,22 @@
 
       <nav class="nav" aria-label="Main navigation">
         <div class="nav-group">Product</div>
-        <button class="nav-item active" data-view="overview"><span class="nav-ico">⌂</span><span>Overview</span></button>
-        <button class="nav-item" data-view="predict"><span class="nav-ico">◈</span><span>Delay Predictor</span></button>
-        <button class="nav-item" data-view="whatif"><span class="nav-ico">∿</span><span>What-If &amp; Compare</span><span class="nav-badge" id="cmpBadge">0</span></button>
-        <button class="nav-item" data-view="connect"><span class="nav-ico">⇄</span><span>Trip Connections</span></button>
+        <button class="nav-item active" data-view="overview"><span class="nav-ico"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span><span>Overview</span></button>
+        <button class="nav-item" data-view="predict"><span class="nav-ico"><svg viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></span><span>Delay Predictor</span></button>
+        <button class="nav-item" data-view="whatif"><span class="nav-ico"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></span><span>What-If &amp; Compare</span><span class="nav-badge" id="cmpBadge">0</span></button>
+        <button class="nav-item" data-view="connect"><span class="nav-ico"><svg viewBox="0 0 24 24"><path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/></svg></span><span>Trip Connections</span></button>
 
         <div class="nav-group">Intelligence</div>
-        <button class="nav-item" data-view="routes"><span class="nav-ico">◎</span><span>Hub Network Map</span></button>
-        <button class="nav-item" data-view="analytics"><span class="nav-ico">▤</span><span>Analytics Studio</span></button>
-        <button class="nav-item" data-view="explorer"><span class="nav-ico">⌕</span><span>Flight Explorer</span><span class="nav-badge" id="rowsBadge">11.2k</span></button>
-        <button class="nav-item" data-view="batch"><span class="nav-ico">⇪</span><span>Batch CSV Scorer</span></button>
+        <button class="nav-item" data-view="routes"><span class="nav-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/></svg></span><span>Hub Network Map</span></button>
+        <button class="nav-item" data-view="analytics"><span class="nav-ico"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="8" width="3" height="10"/><rect x="17" y="5" width="3" height="13"/></svg></span><span>Analytics Studio</span></button>
+        <button class="nav-item" data-view="explorer"><span class="nav-ico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span>Flight Explorer</span><span class="nav-badge" id="rowsBadge">11.2k</span></button>
+        <button class="nav-item" data-view="batch"><span class="nav-ico"><svg viewBox="0 0 24 24"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 20h16"/></svg></span><span>Batch CSV Scorer</span></button>
 
         <div class="nav-group">Engineering</div>
-        <button class="nav-item" data-view="models"><span class="nav-ico">⬡</span><span>Model Lab</span></button>
-        <button class="nav-item" data-view="history"><span class="nav-ico">◷</span><span>History &amp; Feedback</span><span class="nav-badge" id="histBadge">0</span></button>
-        <button class="nav-item" data-view="api"><span class="nav-ico">{ }</span><span>API Console</span></button>
-        <button class="nav-item" data-view="casestudy"><span class="nav-ico">✦</span><span>Case Study</span></button>
+        <button class="nav-item" data-view="models"><span class="nav-ico"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg></span><span>Model Lab</span></button>
+        <button class="nav-item" data-view="history"><span class="nav-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span>History &amp; Feedback</span><span class="nav-badge" id="histBadge">0</span></button>
+        <button class="nav-item" data-view="api"><span class="nav-ico"><svg viewBox="0 0 24 24"><path d="m8 6-6 6 6 6"/><path d="m16 6 6 6-6 6"/></svg></span><span>API Console</span></button>
+        <button class="nav-item" data-view="casestudy"><span class="nav-ico"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h6"/></svg></span><span>Case Study</span></button>
       </nav>
 
       <div class="sidebar-footer">
@@ -80,9 +79,9 @@
         <section class="view active" id="view-overview">
           <div class="card hero-landing">
             <div class="hero-copy">
-              <div class="eyebrow-pill">PRODUCTION ML PRODUCT · 2016 DELTA US HUB DATASET</div>
-              <h2 class="hero-title">Predict flight delays before you book — and after pushback.</h2>
-              <p class="hero-desc">AeroPulse turns 11,231 historical flights into calibrated delay probabilities, expected arrival times, cancellation risk, plain-English explanations, and Monte Carlo connection safety checks—all connected end to end.</p>
+              <div class="eyebrow-pill">Delta Air Lines 2016 · 5 US Hubs</div>
+              <h2 class="hero-title">Flight Delay Operations &amp; Analytics</h2>
+              <p class="hero-desc">Estimate arrival delays, expected delay minutes, and cancellation or diversion risk before departure and after pushback, backed by six compared ML models and 11,231 flight records.</p>
               <div class="btn-row">
                 <button class="btn btn-primary btn-lg" type="button" data-jump="predict">Launch Delay Predictor</button>
                 <button class="btn btn-ghost btn-lg" type="button" data-jump="casestudy">Read Case Study</button>
@@ -130,10 +129,10 @@
           </div>
 
           <div class="grid-4">
-            <button class="wf-card" type="button" data-jump="predict"><span class="wf-ico">◈</span><strong>Delay Predictor</strong><small>Boarding-pass verdict, ETA, impact waterfall &amp; similar historical flights.</small></button>
-            <button class="wf-card" type="button" data-jump="connect"><span class="wf-ico">⇄</span><strong>Trip Connections</strong><small>Check 2–3 leg itineraries with empirical Monte Carlo missed-connection risk.</small></button>
-            <button class="wf-card" type="button" data-jump="batch"><span class="wf-ico">⇪</span><strong>Batch CSV Scorer</strong><small>Score up to 2,000 flights at once with risk tiers and downloadable CSV output.</small></button>
-            <button class="wf-card" type="button" data-jump="api"><span class="wf-ico">{ }</span><strong>REST API &amp; OpenAPI</strong><small>19 typed endpoints, live runner, OpenAPI 3.0 spec &amp; Docker deployment.</small></button>
+            <button class="wf-card" type="button" data-jump="predict"><span class="wf-ico">Predictor</span><strong>Delay Predictor</strong><small>Schedule summary, arrival estimate, impact drivers, and comparable flights.</small></button>
+            <button class="wf-card" type="button" data-jump="connect"><span class="wf-ico">Connections</span><strong>Trip Connections</strong><small>Check 2–3 leg itineraries with Monte Carlo missed-connection risk.</small></button>
+            <button class="wf-card" type="button" data-jump="batch"><span class="wf-ico">Batch</span><strong>Batch CSV Scorer</strong><small>Score up to 2,000 flights at once with risk tiers and CSV export.</small></button>
+            <button class="wf-card" type="button" data-jump="api"><span class="wf-ico">Developers</span><strong>REST API &amp; OpenAPI</strong><small>20 /api routes, live request runner, OpenAPI 3.0 spec, and Docker config.</small></button>
           </div>
         </section>
 
