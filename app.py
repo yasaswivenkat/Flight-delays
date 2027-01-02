@@ -317,6 +317,7 @@ def api_openapi():
             "/api/health": {"get": {"summary": "Service and database health"}},
             "/api/overview": {"get": {"summary": "Executive KPIs, best benchmarks, and route highlights"}},
             "/api/meta": {"get": {"summary": "Airports, models, route defaults, and dataset metadata"}},
+            "/api/openapi.json": {"get": {"summary": "OpenAPI 3.0.3 schema specification"}},
             "/api/predict": {"post": {"summary": "Single-flight pre- or post-departure delay, duration, and disruption prediction"}},
             "/api/whatif": {"post": {"summary": "Hour, month, weekday, and departure-delay sensitivity curves"}},
             "/api/connection": {"post": {"summary": "2-3 leg Monte Carlo missed-connection analysis"}},

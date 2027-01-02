@@ -136,7 +136,11 @@ Flight-delays/
 |   `-- index.html                # 12-view responsive web interface
 |
 |-- static/
-|   |-- flight-bg.jpg             # Clean twilight aviation background image
+|   |-- flight-bg.jpg             # Clean twilight aviation hero image
+|   |-- images/
+|   |   |-- wing-clouds.jpg        # Delay Predictor trip-card header photo
+|   |   |-- terminal-concourse.jpg # Trip Connections banner photo
+|   |   `-- runway-dawn.jpg        # Model Lab banner photo
 |   |-- css/
 |   |   `-- app.css               # Dark/light theme styles, layout, print styles
 |   `-- js/
@@ -264,7 +268,7 @@ gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120
 | Team Member | Role | Primary Responsibilities |
 |---|---|---|
 | Yasaswi Venkat Vutla | Project Lead and Machine Learning Engineer | Dual-mode ML pipelines, feature engineering, 6-model benchmarking, probability calibration, ablation explainability, disruption modeling, and Monte Carlo connection simulation |
-| Hemasri Vucha | Backend and API Developer | Flask architecture, 19 REST endpoints, OpenAPI 3.0 spec, SQLite data/history/feedback layer, thread-safe seeding, input validation, and CSV export security |
+| Hema Sri Vucha | Backend and API Developer | Flask architecture, 20 REST endpoints, OpenAPI 3.0 spec, SQLite data/history/feedback layer, thread-safe seeding, input validation, and CSV export security |
 | Sandeep Thiragabathina | Testing and DevOps Engineer | Project coordination, pytest suite, GitHub Actions CI, Docker containerization, Render deployment |
 | Venkata Ramanji Varala | Frontend and Data Visualization Developer | 12-view web UI, dark/light themes, responsive layout, boarding-pass summary card, offline SVG charts, US hub network map, and batch CSV interface |
 
