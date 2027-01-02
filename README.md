@@ -1,4 +1,4 @@
-# AeroPulse - Flight Delay Prediction Platform
+# Aeropulse - Flight Delay Prediction Platform
 
 ## Project Overview
 
