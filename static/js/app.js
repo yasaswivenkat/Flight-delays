@@ -3,18 +3,18 @@
   const MONTH_NAMES = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const DOW_NAMES = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   const VIEW_META = {
-    overview: ["AeroPulse Overview", "End-to-end flight delay prediction, simulation & reliability analytics platform"],
-    predict: ["Delay Predictor", "Dual-mode calibrated inference with departure-board summary & explainability"],
-    whatif: ["What-If & Scenario Compare", "Live sensitivity curves, best time-to-fly finder & side-by-side matrix"],
-    connect: ["Trip Connections", "Multi-leg Monte Carlo missed-connection analysis using real residuals"],
-    routes: ["US Hub Network Map", "Interactive 5-hub map and sortable 20-route performance leaderboard"],
-    analytics: ["Analytics Studio", "Cross-filtered insights across all 11,231 Delta flights"],
-    explorer: ["Flight Explorer", "Search, filter, sort, export & replay any real 2016 flight"],
-    batch: ["Batch CSV Scorer", "Vectorized multi-flight scoring with risk-tier breakdown & CSV export"],
-    models: ["Model Lab", "6-model CV, holdout, chronological evaluation & calibration curves"],
-    history: ["History & Feedback", "Persistent SQLite log with actual-outcome accuracy loop"],
-    api: ["API Console", "20 /api routes, OpenAPI 3.0 spec & copyable cURL snippets"],
-    casestudy: ["Technical Overview", "Architecture, design choices, competitive comparison & roadmap"],
+    overview: ["Operations Overview", "Delta Air Lines · 2016 schedule & delay reliability across five US hubs"],
+    predict: ["Delay Predictor", "Pre- and post-departure arrival delay risk, range & impact drivers"],
+    whatif: ["What-If & Compare", "Departure hour, weekday, month, and delay propagation sensitivity"],
+    connect: ["Trip Connections", "Multi-leg Monte Carlo missed-connection analysis"],
+    routes: ["Hub Network", "Interactive 5-hub map and 20-route performance table"],
+    analytics: ["Trends & Patterns", "Cross-filtered analytics across 11,231 flights"],
+    explorer: ["Flight Explorer", "Search, filter, sort, export & replay 2016 flights"],
+    batch: ["Batch CSV", "Score up to 2,000 flights at once with CSV export"],
+    models: ["Model Lab", "6-model CV, holdout, chronological evaluation & calibration"],
+    history: ["History", "Saved predictions and actual-outcome accuracy log"],
+    api: ["API Console", "20 REST routes, OpenAPI 3.0 spec & live request runner"],
+    casestudy: ["Technical Notes", "Architecture decisions, benchmarks, limitations & roadmap"],
   };
 
   const PRESETS = {
@@ -107,8 +107,6 @@
     }
   }
 
-  const PLANE_SVG = `<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5Z"/></svg>`;
-
   const HUB_ZONES = [
     ["ATL", "ET", "America/New_York"],
     ["DTW", "ET", "America/Detroit"],
@@ -117,13 +115,38 @@
     ["SEA", "PT", "America/Los_Angeles"],
   ];
 
+  function renderBpArc(target) {
+    if (!target) return;
+    const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const motion = reduced
+      ? `<g transform="translate(110 10)"><path d="M-5 -4 L6 0 L-5 4 L-2.5 0 Z" fill="var(--primary)"/></g>`
+      : `<g><path d="M-6 -4.5 L6.5 0 L-6 4.5 L-3 0 Z" fill="var(--primary)"/><animateMotion dur="5.2s" repeatCount="indefinite" rotate="auto" path="M8,22 Q110,2 212,22"/></g>`;
+    target.innerHTML = `<svg viewBox="0 0 220 28" aria-hidden="true">
+      <path d="M8,22 Q110,2 212,22" fill="none" stroke="var(--border-strong)" stroke-width="1.35" stroke-dasharray="3.5 4"/>
+      <circle cx="8" cy="22" r="3" fill="var(--primary)"/>
+      <circle cx="212" cy="22" r="3" fill="var(--surface-2)" stroke="var(--primary)" stroke-width="1.6"/>
+      ${motion}
+    </svg>`;
+  }
+
+  function flashCopyBtn(btn, label = "Copied") {
+    if (!btn) return;
+    const orig = btn.dataset.origLabel || btn.textContent;
+    btn.dataset.origLabel = orig;
+    btn.textContent = label;
+    btn.classList.add("text-low");
+    setTimeout(() => { btn.textContent = orig; btn.classList.remove("text-low"); }, 1500);
+  }
+
   function renderHubClocks() {
     const wrap = $("hubClockStrip");
     if (!wrap) return;
     const now = new Date();
     wrap.innerHTML = HUB_ZONES.map(([code, tzLbl, tz]) => {
-      const t = new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false }).format(now);
-      return `<div class="hub-clock"><strong>${code}</strong><span class="clk">${t}</span><span class="tz">${tzLbl}</span></div>`;
+      const parts = new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(now);
+      const hh = parts.find((p) => p.type === "hour")?.value || "00";
+      const mm = parts.find((p) => p.type === "minute")?.value || "00";
+      return `<div class="hub-clock"><strong>${code}</strong><span class="clk">${hh}<span class="clk-sep">:</span>${mm}</span><span class="tz">${tzLbl}</span></div>`;
     }).join("");
   }
 
@@ -161,6 +184,7 @@
     $("viewTitle").textContent = t;
     $("viewSub").textContent = s;
     $("sidebar").classList.remove("open");
+    if (window.scrollY > 40) window.scrollTo({ top: 0, behavior: "smooth" });
     if (name === "whatif") runWhatIf();
     if (name === "routes" && !state.loadedViews.has("routes")) loadRoutes();
     if (name === "analytics" && !state.loadedViews.has("analytics")) loadAnalytics();
@@ -277,7 +301,6 @@
     const n = res.normalized;
     $("resMetaLine").textContent = `${res.mode.toUpperCase()}-DEPARTURE · ${res.model_label} · t=${res.threshold.toFixed(2)}`;
     $("resVerdict").textContent = res.verdict === "Delayed" ? "Likely Delayed" : "Expected On Time";
-    $("resVerdict").style.color = res.verdict === "Delayed" ? "var(--high)" : "var(--low)";
     $("resSummary").textContent = res.summary_text || "";
     $("bpOrig").textContent = n.origin;
     $("bpDest").textContent = n.dest;
@@ -285,6 +308,7 @@
     $("bpDestCity").textContent = state.meta?.airport_meta?.[n.dest]?.city || "";
     $("bpDist").textContent = `${n.distance} mi · ${Math.round(n.crs_elapsed_time)}m`;
     $("bpFlight").textContent = `DL ${n.fl_num}`;
+    renderBpArc($("bpArcWrap"));
     $("bpStd").textContent = fmtTime(n.crs_dep_time);
     $("bpAtd").textContent = n.dep_delay !== null ? `${fmtTime(n.dep_time)} (${n.dep_delay >= 0 ? "+" : ""}${n.dep_delay}m)` : "Pre-Dep";
     $("bpSta").textContent = fmtTime(n.crs_arr_time);
@@ -948,6 +972,7 @@
     $("copyCurlBtn").onclick = () => {
       const body = ["POST", "PATCH"].includes(state.activeApiMethod) && $("apiBody").value.trim() ? ` -H "Content-Type: application/json" -d '${$("apiBody").value.replace(/\n/g, " ")}'` : "";
       navigator.clipboard.writeText(`curl -X ${state.activeApiMethod}${body} "${location.origin}${$("apiPath").value}"`);
+      flashCopyBtn($("copyCurlBtn"));
       toast("cURL copied");
     };
   }
@@ -1011,14 +1036,14 @@
       ["Post-Dep Accuracy", ov.best_post.test.accuracy * 100, (v) => `${v.toFixed(1)}%`, `CV ROC-AUC ${ov.best_post.cv.roc_auc.toFixed(3)}`],
       ["Post-Dep ROC-AUC", ov.best_post.cv.roc_auc, (v) => v.toFixed(3), `PR-AUC ${ov.best_post.cv.pr_auc.toFixed(3)}`],
       ["Disruption ROC-AUC", ov.disruption.roc_auc, (v) => v.toFixed(3), `PR-AUC ${ov.disruption.pr_auc.toFixed(3)}`],
-      ["Verified Dataset", ov.dataset.total_rows, (v) => Math.round(v).toLocaleString(), `5 US hubs · 20 routes`],
+      ["Flights Analyzed", ov.dataset.total_rows, (v) => Math.round(v).toLocaleString(), `5 US hubs · 20 routes`],
     ];
-    $("ovProofKpis").innerHTML = proof.map(([l, , , s], i) => `<div class="kpi-card"><span class="kpi-lbl">${l}</span><strong data-kpi="${i}">0</strong><small>${s}</small></div>`).join("");
+    $("ovProofKpis").innerHTML = proof.map(([l, , , s], i) => `<div class="metric-cell"><span class="kpi-lbl">${l}</span><strong data-kpi="${i}">0</strong><small>${s}</small></div>`).join("");
     proof.forEach(([, val, fmt], i) => animateValue($("ovProofKpis").querySelector(`[data-kpi="${i}"]`), val, fmt));
 
     const snap = [
-      ...ov.most_reliable_routes.map((r) => `<div class="snap-row"><span><strong>${r.origin} → ${r.dest}</strong> <span class="muted small">${r.distance} mi</span></span><span class="tier-badge tier-LOW">${r.delay_rate}% delay</span></div>`),
-      ...ov.top_risk_routes.map((r) => `<div class="snap-row"><span><strong>${r.origin} → ${r.dest}</strong> <span class="muted small">${r.distance} mi</span></span><span class="tier-badge tier-HIGH">${r.delay_rate}% delay</span></div>`),
+      ...ov.most_reliable_routes.map((r) => `<div class="snap-row"><span><strong class="mono">${r.origin} → ${r.dest}</strong> <span class="muted small mono">${r.distance} mi</span></span><span class="tier-badge tier-LOW">${r.delay_rate}% delay</span></div>`),
+      ...ov.top_risk_routes.map((r) => `<div class="snap-row"><span><strong class="mono">${r.origin} → ${r.dest}</strong> <span class="muted small mono">${r.distance} mi</span></span><span class="tier-badge tier-HIGH">${r.delay_rate}% delay</span></div>`),
     ];
     $("ovRouteSnap").innerHTML = snap.join("");
     await runQuickOverviewCheck();
@@ -1036,15 +1061,16 @@
       const n = r.normalized;
       $("ovBoard").innerHTML = `
         <div class="bp-route">
-          <div class="bp-code"><strong>${n.origin}</strong><small>${state.meta.airport_meta[n.origin].city}</small></div>
-          <div class="bp-line"><span>${r.delay_prob}% risk · ${r.verdict}</span><div class="bp-track"><i class="bp-plane" aria-hidden="true">${PLANE_SVG}</i></div><small>${r.risk_tier}</small></div>
-          <div class="bp-code right"><strong>${n.dest}</strong><small>${state.meta.airport_meta[n.dest].city}</small></div>
+          <div class="bp-code"><strong class="mono">${n.origin}</strong><small>${state.meta.airport_meta[n.origin].city}</small></div>
+          <div class="bp-line"><span class="mono">${r.delay_prob}% · ${r.verdict}</span><div class="bp-arc-wrap" id="ovArcWrap"></div><small class="mono">${r.risk_tier}</small></div>
+          <div class="bp-code right"><strong class="mono">${n.dest}</strong><small>${state.meta.airport_meta[n.dest].city}</small></div>
         </div>
         <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-          <span class="small muted" style="font-family:inherit">${esc(r.summary_text)}</span>
-          <button class="btn btn-ghost btn-sm" id="ovOpenFull">Open Full →</button>
+          <span class="small muted">${esc(r.summary_text)}</span>
+          <button class="btn btn-ghost btn-sm arrow-btn" id="ovOpenFull">Open Full <span class="arr">→</span></button>
         </div>
       `;
+      renderBpArc($("ovArcWrap"));
       $("ovOpenFull").onclick = () => {
         setMode(mode); $("fOrigin").value = origin; $("fDest").value = dest;
         if (mode === "post") $("fDepDelay").value = 45;
@@ -1142,6 +1168,7 @@
       const qs = new URLSearchParams({ mode: p.mode, fl_num: p.fl_num, date: p.date, origin: p.origin, dest: p.dest, dep: p.crs_dep_time, arr: p.crs_arr_time });
       if (p.dep_delay !== undefined) qs.set("dep_delay", p.dep_delay);
       navigator.clipboard.writeText(`${location.origin}/?${qs}`);
+      flashCopyBtn($("shareLinkBtn"), "Link Copied");
       toast("Shareable link copied");
     };
     $("exportPredBtn").onclick = () => {
@@ -1229,11 +1256,13 @@
         "• Shipped a 12-view web platform, 20-route Flask REST API with OpenAPI 3.0 spec, SQLite feedback loop, batch CSV scorer, pytest suite, Dockerfile, and GitHub Actions CI.",
       ].join("\n");
       navigator.clipboard.writeText(text);
-      toast("Resume bullets copied to clipboard");
+      flashCopyBtn($("copyResumeBtn"));
+      toast("Summary copied to clipboard");
     };
 
     updateRoutePlaceholders();
     updateThreshDisplay();
+    renderBpArc($("bpArcWrap"));
     renderHubClocks();
     setInterval(renderHubClocks, 30000);
     await loadOverview();

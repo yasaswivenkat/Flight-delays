@@ -345,8 +345,10 @@ window.AeroCharts = (() => {
 
     const maxMetric = Math.max(1, ...routes.map((r) => Number(r[metric]) || 0));
     const apMap = Object.fromEntries(airports.map((a) => [a.code, a]));
+    const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const topFlights = new Set([...routes].sort((x, y) => y.flights - x.flights).slice(0, 4).map((r) => `${r.origin}-${r.dest}`));
 
-    routes.forEach((r) => {
+    routes.forEach((r, ri) => {
       const a = proj(apMap[r.origin].lat, apMap[r.origin].lon);
       const b = proj(apMap[r.dest].lat, apMap[r.dest].lon);
       const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
@@ -354,17 +356,23 @@ window.AeroCharts = (() => {
       const curve = 28;
       const cx = mx - (dy / len) * curve;
       const cy = my + (dx / len) * curve;
+      const dStr = `M${a.x},${a.y} Q${cx},${cy} ${b.x},${b.y}`;
       const ratio = (Number(r[metric]) || 0) / maxMetric;
       const color = metric === "flights" ? `rgba(15,76,129,${0.25 + ratio * 0.65})` : colorForRisk(ratio * 80);
       const path = el("path", {
-        d: `M${a.x},${a.y} Q${cx},${cy} ${b.x},${b.y}`,
+        d: dStr,
         fill: "none", stroke: color, "stroke-width": 1.4 + ratio * 3.4, opacity: 0.74, class: "route-arc",
       }, svg);
       el("path", {
-        d: `M${a.x},${a.y} Q${cx},${cy} ${b.x},${b.y}`,
+        d: dStr,
         fill: "none", stroke: "#ffffff", "stroke-width": 1.1, opacity: 0.42,
         "stroke-dasharray": "4 16", class: "route-arc-flow", style: "pointer-events:none",
       }, svg);
+      if (!reduced && topFlights.has(`${r.origin}-${r.dest}`)) {
+        const plane = el("circle", { r: 2.8, fill: "#d97706", stroke: "#ffffff", "stroke-width": 0.9, style: "pointer-events:none" }, svg);
+        const am = el("animateMotion", { dur: `${(7 + (ri % 4) * 1.4).toFixed(1)}s`, repeatCount: "indefinite", path: dStr, begin: `${(ri * 0.6).toFixed(1)}s` }, plane);
+        am.textContent = "";
+      }
       path.addEventListener("click", () => onSelectRoute(r));
       bindTip(path, `<strong>${r.origin} → ${r.dest}</strong><br/>Flights: ${r.flights}<br/>Delay Rate: ${r.delay_rate}%<br/>Cancel Rate: ${r.cancel_rate}%<br/>Avg Arr Δ: ${r.avg_arr_delay}m`);
     });
